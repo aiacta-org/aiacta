@@ -29,7 +29,7 @@ function initDb() {
   d.exec(`
     CREATE TABLE IF NOT EXISTS providers (
       id                TEXT PRIMARY KEY,
-      name              TEXT NOT NULL,
+      name              TEXT NOT NULL UNIQUE,
       contribution_mode TEXT NOT NULL CHECK(contribution_mode IN ('rpa','pcf')),
       rpa_rate          REAL,
       pcf_rate          REAL,
@@ -99,6 +99,7 @@ function initDb() {
       resolution    TEXT
     );
 
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_providers_name    ON providers(name);
     CREATE INDEX IF NOT EXISTS idx_citation_provider   ON citation_events(provider_id);
     CREATE INDEX IF NOT EXISTS idx_citation_publisher  ON citation_events(publisher_id);
     CREATE INDEX IF NOT EXISTS idx_citation_timestamp  ON citation_events(event_timestamp);

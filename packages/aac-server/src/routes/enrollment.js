@@ -14,27 +14,70 @@ const { getDb } = require('../db/database');
 
 const router = express.Router();
 
+const VALID_CONTRIBUTION_MODES = ['rpa', 'pcf'];
+const VALID_REWARD_TIERS       = ['standard', 'premium', 'licensing-only'];
+const SPDX_ID_REGEX            = /^[A-Za-z0-9][A-Za-z0-9.+-]*$/;
+
+// §7.4 rate bounds
+const RPA_RATE_MIN = 0.005;   // 0.5%
+const RPA_RATE_MAX = 0.02;    // 2.0%
+const PCF_RATE_MIN = 0.0001;  // $0.0001
+const PCF_RATE_MAX = 0.001;   // $0.001
+
+function isValidContentLicense(value) {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (trimmed === 'none' || trimmed === 'All-Rights-Reserved') return true;
+  return SPDX_ID_REGEX.test(trimmed);
+}
+
 // ── Provider enrollment ──────────────────────────────────────────────────────
 router.post('/providers', (req, res) => {
-  const { name, contribution_mode, rpa_rate, pcf_rate } = req.body;
+  const { name, contribution_mode, rpa_rate, pcf_rate } = req.body ?? {};
 
-  if (!name)              return res.status(400).json({ error: 'name is required' });
-  if (!contribution_mode) return res.status(400).json({ error: 'contribution_mode is required' });
-  if (!['rpa', 'pcf'].includes(contribution_mode)) {
+  if (typeof name !== 'string' || !name.trim()) {
+    return res.status(400).json({ error: 'name is required and must be a non-empty string' });
+  }
+  if (typeof contribution_mode !== 'string' || !contribution_mode) {
+    return res.status(400).json({ error: 'contribution_mode is required' });
+  }
+  if (!VALID_CONTRIBUTION_MODES.includes(contribution_mode)) {
     return res.status(400).json({ error: 'contribution_mode must be "rpa" or "pcf" (§7.4)' });
   }
-  if (contribution_mode === 'rpa' && rpa_rate == null) {
-    return res.status(400).json({ error: 'rpa_rate is required for RPA contribution mode (§7.4)' });
+  if (contribution_mode === 'rpa') {
+    if (typeof rpa_rate !== 'number' || !Number.isFinite(rpa_rate)) {
+      return res.status(400).json({ error: 'rpa_rate is required and must be a valid number for RPA contribution mode (§7.4)' });
+    }
+    if (rpa_rate < RPA_RATE_MIN || rpa_rate > RPA_RATE_MAX) {
+      return res.status(400).json({
+        error: `rpa_rate must be between ${RPA_RATE_MIN} (0.5%) and ${RPA_RATE_MAX} (2.0%) (§7.4)`,
+      });
+    }
   }
-  if (contribution_mode === 'pcf' && pcf_rate == null) {
-    return res.status(400).json({ error: 'pcf_rate is required for PCF contribution mode (§7.4)' });
+  if (contribution_mode === 'pcf') {
+    if (typeof pcf_rate !== 'number' || !Number.isFinite(pcf_rate)) {
+      return res.status(400).json({ error: 'pcf_rate is required and must be a valid number for PCF contribution mode (§7.4)' });
+    }
+    if (pcf_rate < PCF_RATE_MIN || pcf_rate > PCF_RATE_MAX) {
+      return res.status(400).json({
+        error: `pcf_rate must be between $${PCF_RATE_MIN} and $${PCF_RATE_MAX} (§7.4)`,
+      });
+    }
   }
 
+  const trimmedName = name.trim();
   const id = uuidv4();
   try {
     getDb().prepare(
       'INSERT INTO providers (id, name, contribution_mode, rpa_rate, pcf_rate) VALUES (?,?,?,?,?)'
-    ).run(id, name, contribution_mode, rpa_rate ?? null, pcf_rate ?? null);
+    ).run(
+      id,
+      trimmedName,
+      contribution_mode,
+      contribution_mode === 'rpa' ? rpa_rate : null,
+      contribution_mode === 'pcf' ? pcf_rate : null
+    );
   } catch (err) {
     if (err.message.includes('UNIQUE')) {
       return res.status(409).json({ error: 'Provider with this name already exists' });
@@ -44,21 +87,58 @@ router.post('/providers', (req, res) => {
 
   res.status(201).json({
     provider_id:        id,
+    name:               trimmedName,
     status:             'active',
     contribution_mode,
     [contribution_mode === 'rpa' ? 'rpa_rate' : 'pcf_rate']:
       contribution_mode === 'rpa' ? rpa_rate : pcf_rate,
-    message: 'Provider enrolled. Store your provider_id — required for citation event ingestion.',
+    message: 'Provider enrolled. Use your provider name (or provider_id) in citation event ingestion.',
   });
 });
 
 // ── Publisher enrollment ─────────────────────────────────────────────────────
 router.post('/publishers', (req, res) => {
-  const { domain, reward_tier, content_license, webhook_url } = req.body;
-  if (!domain) return res.status(400).json({ error: 'domain is required' });
+  const { domain, reward_tier, content_license, webhook_url } = req.body ?? {};
+
+  if (typeof domain !== 'string' || !domain.trim()) {
+    return res.status(400).json({ error: 'domain is required and must be a non-empty string' });
+  }
+
+  if (reward_tier !== undefined && reward_tier !== null) {
+    if (typeof reward_tier !== 'string' || !VALID_REWARD_TIERS.includes(reward_tier)) {
+      return res.status(400).json({
+        error: `reward_tier must be one of: ${VALID_REWARD_TIERS.join(', ')}`,
+      });
+    }
+  }
+
+  if (content_license !== undefined && content_license !== null) {
+    if (!isValidContentLicense(content_license)) {
+      return res.status(400).json({
+        error: 'content_license must be "none", "All-Rights-Reserved", or a valid SPDX identifier',
+      });
+    }
+  }
+
+  if (webhook_url !== undefined && webhook_url !== null) {
+    if (typeof webhook_url !== 'string' || !webhook_url.trim()) {
+      return res.status(400).json({ error: 'webhook_url must be a valid URL string' });
+    }
+    try {
+      const parsed = new URL(webhook_url);
+      if (!['http:', 'https:'].includes(parsed.protocol)) {
+        return res.status(400).json({ error: 'webhook_url must use http or https' });
+      }
+    } catch {
+      return res.status(400).json({ error: 'webhook_url must be a valid URL' });
+    }
+  }
 
   // Normalise domain
-  const normalised = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '').toLowerCase();
+  const normalised = domain.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '').toLowerCase();
+  if (!normalised) {
+    return res.status(400).json({ error: 'domain must be a valid hostname' });
+  }
 
   const id    = uuidv4();
   const token = `aiacta-verify-${uuidv4().replace(/-/g, '')}`;
@@ -67,7 +147,13 @@ router.post('/publishers', (req, res) => {
   try {
     db.prepare(
       'INSERT INTO publishers (id, domain, reward_tier, content_license, webhook_url) VALUES (?,?,?,?,?)'
-    ).run(id, normalised, reward_tier ?? 'standard', content_license ?? 'All-Rights-Reserved', webhook_url ?? null);
+    ).run(
+      id,
+      normalised,
+      reward_tier ?? 'standard',
+      content_license ? content_license.trim() : 'All-Rights-Reserved',
+      webhook_url ?? null
+    );
 
     db.prepare(
       'INSERT INTO domain_verification_tokens (publisher_id, token) VALUES (?,?)'
