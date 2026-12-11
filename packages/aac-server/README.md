@@ -1,6 +1,6 @@
 # aac-server
 
-> Reference server for the AI Attribution Collective (AAC) — manages provider and publisher enrollment, the citation event ledger, distribution weight calculation, and payout scheduling (§7.3–7.5).
+> Reference server for the AI Attribution Collective (AAC) — manages provider and publisher enrollment, the citation event ledger, and distribution weight calculation (§7.3–7.5).
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](../../LICENSE)
 [![AIACTA Spec](https://img.shields.io/badge/spec-AIACTA%2F1.0-orange.svg)](../../docs/proposals/proposal-5-reward-framework.md)
@@ -15,7 +15,7 @@ The AAC server is the economic backbone of the AIACTA framework — what the AI 
 
 - **Provider enrollment** — AI companies register their contribution mode (per-citation fees or revenue-proportional)
 - **Publisher enrollment** — Content creators register and verify their domain via DNS TXT record
-- **Citation ingestion** — Receives events from the VWP Gateway and classifies them as content-dependent or logical-utility
+- **Citation ledger** — Records and serves citation events and classifies them as content-dependent or logical-utility
 - **Distribution calculation** — Runs the §7.5 weighted formula: citation count × licence multiplier × query value weight × freshness bonus
 - **Fraud detection** — Velocity throttling and citation ring detection
 - **Provenance API** — Law enforcement and fact-checker audit trail queries (§9.5.1)
@@ -35,7 +35,7 @@ Server starts at **http://localhost:3100**.
 
 ```bash
 curl http://localhost:3100/health
-# {"status":"ok","version":"1.0.0","spec":"AIACTA/1.0"}
+# {"status":"ok","version":"1.0.16","spec":"AIACTA/1.0"}
 ```
 
 ---
@@ -47,7 +47,8 @@ curl http://localhost:3100/health
 | `PORT` | No | Port (default: `3100`) |
 | `AAC_DB_PATH` | No | SQLite file path (default: `./aac.db`). Use `:memory:` for tests. |
 | `PROVENANCE_API_KEY` | **Yes in prod** | Secret key for law enforcement Provenance API access (§9.5.1) |
-| `API_JWT_SECRET` | **Yes in prod** | JWT signing secret |
+| `AIACTA_API_KEY` | **Yes in prod** | API key for authenticated endpoints |
+| `AIACTA_INTERNAL_KEY` | **Yes in prod** | Internal service-to-service key for `/internal/*` endpoints |
 
 Generate secrets: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
 
@@ -123,11 +124,11 @@ Tests use in-memory SQLite and are fully isolated.
 For production AAC operations:
 
 1. Replace SQLite with PostgreSQL (install `pg`, update `src/db/database.js`)
-2. Use a dedicated secrets manager for `PROVENANCE_API_KEY` and `API_JWT_SECRET`
+2. Use a dedicated secrets manager for `PROVENANCE_API_KEY`, `AIACTA_API_KEY`, and `AIACTA_INTERNAL_KEY`
 3. Run behind a load balancer with HTTPS termination
 4. Enable automated hourly database backups
 
-See `docs/for-admins/SOURCE-CODE-MANAGEMENT.md` for the complete production guide.
+See the repository documentation for production deployment guidance.
 
 ---
 

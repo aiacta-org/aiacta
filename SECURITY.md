@@ -29,7 +29,7 @@ The AIACTA framework is built with the following security properties:
 - All outbound webhook events are signed with HMAC-SHA256 or Ed25519
 - Signature covers `${timestamp}.${body}` to prevent payload substitution
 - Timestamp tolerance window of ±5 minutes prevents replay attacks
-- `crypto.timingSafeEqual` (Node.js) / `hmac.compare_digest` (Python) used
+- `crypto.timingSafeEqual` (Node.js) / `hmac.compare_digest` (Python) / `hmac.Equal` (Go) used in `@aiacta-org/ai-citation-sdk` and core packages
   throughout to prevent timing oracle attacks
 
 ### Anti-Replay
