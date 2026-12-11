@@ -155,3 +155,7 @@ vite.config.ts.timestamp-*
 output/
 tmp/
 
+
+# Local ship-gate artifacts (not for commit)
+plan.md
+test_evidence.md
