@@ -37,6 +37,10 @@
     "ai-attribution-lint": "./src/cli.js"
   },
   "main": "./src/index.js",
+  "files": [
+    "src/",
+    "README.md"
+  ],
   "scripts": {
     "test": "jest"
   },
@@ -47,5 +51,8 @@
   },
   "devDependencies": {
     "jest": "^29.0.0"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }
