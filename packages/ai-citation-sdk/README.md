@@ -38,7 +38,7 @@ pip install ai-citation-sdk
 
 **Go**
 ```bash
-go get github.com/aiacta-org/aiacta/ai-citation-sdk
+go get github.com/aiacta-org/aiacta/packages/ai-citation-sdk/src/go
 ```
 
 ---
@@ -134,10 +134,15 @@ def citation_webhook():
 ### Go
 
 ```go
-import "github.com/aiacta-org/aiacta/ai-citation-sdk"
+import aiacta "github.com/aiacta-org/aiacta/packages/ai-citation-sdk/src/go"
 
 func webhookHandler(w http.ResponseWriter, r *http.Request) {
-    body, _ := io.ReadAll(r.Body)
+    r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1 MB limit
+    body, err := io.ReadAll(r.Body)
+    if err != nil {
+        http.Error(w, "Failed to read request body", http.StatusBadRequest)
+        return
+    }
     timestamp := r.Header.Get("AIACTA-Webhook-Timestamp")
     sig       := r.Header.Get("AIACTA-Webhook-Signature")
     secret    := os.Getenv("WEBHOOK_SECRET")
@@ -208,14 +213,17 @@ The SDK uses `crypto.timingSafeEqual()` (Node.js), `hmac.compare_digest()` (Pyth
 | Export | Description |
 |--------|-------------|
 | `verifyWebhookSignature(payload, timestamp, sigHeader, secret)` | Returns `boolean`. Throws `Error` if timestamp is outside ±300s. |
-| `processEvent(event, store, onEvent)` | Processes with idempotency check. |
+| `processEvent(event, { isProcessed, markProcessed, onEvent })` | Processes with idempotency check. |
 | `createExpressMiddleware({ secret, store, onEvent })` | Drop-in Express route handler. |
+| `withRetry(fn)` | Executes `fn` with the §3.5 six-attempt retry schedule. |
 
 ### Python
 
 | Function | Description |
 |----------|-------------|
 | `verify_webhook_signature(payload, timestamp, sig_header, secret)` | Returns `True` if valid. Raises `ValueError` on timestamp violation. |
+| `process_event(event, is_processed, mark_processed, on_event)` | Processes with idempotency check. |
+| `with_retry(fn)` | Executes `fn` with the §3.5 six-attempt retry schedule. |
 
 ### Go
 
