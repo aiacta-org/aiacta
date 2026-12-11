@@ -10,6 +10,7 @@
 'use strict';
 const axios   = require('axios');
 const { URL } = require('url');
+const { USER_AGENT } = require('../fetcher');
 
 const KNOWN_AI_BOTS = [
   'GPTBot', 'ClaudeBot', 'Google-Extended', 'PerplexityBot',
@@ -60,6 +61,8 @@ module.exports = async function ruleRobotsTxtConflict(parsed, target) {
     const res = await axios.get(`${origin}/robots.txt`, {
       timeout: 8_000,
       responseType: 'text',
+      maxContentLength: 512 * 1024,
+      headers: { 'User-Agent': USER_AGENT },
       validateStatus: s => s === 200,
     });
     const disallowed = parseRobotsForAiBots(res.data);

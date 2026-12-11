@@ -2,30 +2,31 @@
 /**
  * ai-attribution-lint CLI — §5.7
  *
- * Produces the human-readable per-field output described in the AIACTA whitepaper:
+ *   $ npx @aiacta-org/ai-attribution-lint https://example.com
  *
- *   ai-attribution.txt validator v1.0.12
+ *   ai-attribution.txt validator v1.0.16
+ *
  *   Fetching: https://example.com/.well-known/ai-attribution.txt ... OK
  *   Schema-Version: 1.0 ... OK
  *   Contact: licensing@example.com ... OK (valid email)
+ *   Allow-Purpose: rag ... OK (real-time retrieval-augmented generation)
  *   Content-License: CC-BY-SA-4.0 ... OK (valid SPDX identifier)
- *   Citation-Webhook: https://example.com/hooks ... WARN (endpoint not reachable)
+ *   Citation-Webhook: https://example.com/hooks ... WARN (endpoint not reachable (HTTP 404))
+ *
  *   Result: 1 warning, 0 errors
  *
- * Uses ANSI colour codes directly (no chalk dependency) so the output works
- * in any terminal and in CI log viewers without ESM/CJS compatibility issues.
+ * Every finding is printed exactly once. Uses ANSI colour only when stdout is a TTY.
  *
- * Exit codes:
+ * Exit codes (documented in the README):
  *   0 — passed (no errors; warnings allowed unless --strict)
  *   1 — failed (errors present, or warnings in --strict mode)
- *   2 — fetch/parse failure (file could not be retrieved)
+ *   2 — the file could not be fetched, read or decoded, or the command line was invalid
  */
 'use strict';
 const yargs   = require('yargs');
 const { lint } = require('./index');
 const { version } = require('../package.json');
 
-// ── ANSI helpers (works in any terminal; stripped automatically by CI) ────────
 const RESET  = '\x1b[0m';
 const GREEN  = '\x1b[32m';
 const YELLOW = '\x1b[33m';
@@ -36,99 +37,94 @@ const DIM    = '\x1b[2m';
 const isTTY = process.stdout.isTTY;
 const col = (code, str) => isTTY ? `${code}${str}${RESET}` : str;
 
-const ok     = str => col(GREEN,  str);
-const warn   = str => col(YELLOW, str);
-const err    = str => col(RED,    str);
-const bold   = str => col(BOLD,   str);
-const dim    = str => col(DIM,    str);
+const ok   = s => col(GREEN,  s);
+const warn = s => col(YELLOW, s);
+const err  = s => col(RED,    s);
+const bold = s => col(BOLD,   s);
+const dim  = s => col(DIM,    s);
 
-// ── Argument parsing ──────────────────────────────────────────────────────────
 const argv = yargs
   .scriptName('ai-attribution-lint')
-  .usage('Usage: $0 <url|path> [options]')
-  .example('$0 https://example.com', 'Validate a live domain')
+  .usage('Usage: $0 <domain|url|path> [options]')
+  .example('$0 https://example.com', 'Validate a live domain (fetches /.well-known/ai-attribution.txt)')
   .example('$0 ./ai-attribution.txt --json', 'Validate a local file, JSON output')
   .option('json',   { type: 'boolean', description: 'Output results as JSON (for CI/scripts)' })
   .option('strict', { type: 'boolean', description: 'Treat warnings as errors (exit 1)' })
-  .demandCommand(1, 'Please provide a URL or file path to validate.')
+  .option('check-webhook', {
+    type: 'boolean',
+    description: 'Send a HEAD request to Citation-Webhook to check it responds (off by default)',
+  })
+  .option('allow-private-network', {
+    type: 'boolean',
+    description: 'Allow --check-webhook to contact private/loopback addresses (for staging or intranet)',
+  })
+  .demandCommand(1, 'Please provide a domain, URL or file path to validate.')
+  .strict()
   .help()
+  .fail((msg, e) => {
+    if (e) throw e;
+    process.stderr.write(`${msg}\nRun with --help for usage.\n`);
+    process.exit(2);
+  })
   .argv;
 
-const target = argv._[0];
+const target = String(argv._[0]);
+const opts = {
+  checkWebhook:        Boolean(argv['check-webhook']),
+  allowPrivateNetwork: Boolean(argv['allow-private-network']),
+};
 
-// ── Main ──────────────────────────────────────────────────────────────────────
-lint(target, { json: argv.json, strict: argv.strict })
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+lint(target, opts)
   .then(result => {
+    const errorCount   = result.errors.length;
+    const warningCount = result.warnings.length;
+    const failed = errorCount > 0 || (argv.strict && warningCount > 0);
 
-    // ── JSON mode (for CI pipelines and programmatic use) ─────────────────
     if (argv.json) {
       console.log(JSON.stringify(result, null, 2));
-      const failed = result.errors.length > 0 || (argv.strict && result.warnings.length > 0);
       process.exit(failed ? 1 : 0);
       return;
     }
 
-    // ── Human-readable mode ───────────────────────────────────────────────
     console.log('');
     console.log(bold(`ai-attribution.txt validator v${version}`));
     console.log('');
 
-    // Fetch status line
     if (result.fetchedUrl) {
       console.log(`${dim('Fetching:')} ${result.fetchedUrl} ... ${ok('OK')}`);
     }
 
-    // Per-field findings — one line per field checked
-    for (const finding of (result.findings || [])) {
-      const label = `${finding.field}: ${finding.value}`;
-      const detail = finding.detail ? ` (${finding.detail})` : '';
-
-      if (finding.status === 'ok') {
-        console.log(`${label} ... ${ok('OK')}${dim(detail)}`);
-      } else if (finding.status === 'warn') {
-        console.log(`${label} ... ${warn('WARN')}${dim(detail)}`);
-      } else if (finding.status === 'error') {
-        console.log(`${label} ... ${err('ERROR')}${dim(detail)}`);
-      }
+    // One line per finding, in whitepaper field order
+    for (const f of result.findings) {
+      const label  = `${f.field}: ${f.value}`;
+      const detail = f.detail ? ` (${f.detail})` : '';
+      if (f.status === 'ok')         console.log(`${label} ... ${ok('OK')}${dim(detail)}`);
+      else if (f.status === 'warn')  console.log(`${label} ... ${warn('WARN')}${dim(detail)}`);
+      else if (f.status === 'error') console.log(`${label} ... ${err('ERROR')}${dim(detail)}`);
+      else if (f.status === 'info')  console.log(`${label} ... ${dim('INFO')}${dim(detail)}`);
     }
 
-    // Any errors or warnings that don't belong to a specific field
-    for (const e of result.errors) {
-      console.log(`${err('ERROR')} ${e}`);
-    }
-    for (const w of result.warnings) {
-      // Skip per-field warnings already shown in findings
-      if (!result.findings?.some(f => f.status === 'warn' && f.detail && w.includes(f.detail))) {
-        console.log(`${warn('WARN')} ${w}`);
-      }
-    }
-    for (const i of result.info) {
-      console.log(`${dim('INFO')} ${i}`);
+    // Messages that have no per-field line (never duplicates of a finding)
+    for (const m of result.messages) {
+      const tag = m.level === 'error' ? err('ERROR') : m.level === 'warn' ? warn('WARN') : dim('INFO');
+      console.log(`${tag} ${m.text}`);
     }
 
-    // Summary line
     console.log('');
-    const errorCount   = result.errors.length;
-    const warningCount = result.warnings.length;
-
-    if (errorCount === 0 && warningCount === 0) {
-      console.log(ok(`Result: no warnings, no errors ✓`));
-    } else {
-      const parts = [];
-      if (warningCount > 0) parts.push(warn(`${warningCount} warning${warningCount > 1 ? 's' : ''}`));
-      if (errorCount > 0)   parts.push(err(`${errorCount} error${errorCount > 1 ? 's' : ''}`));
-      console.log(`Result: ${parts.join(', ')}`);
-    }
+    const parts = `${plural(warningCount, 'warning')}, ${plural(errorCount, 'error')}`;
+    const clean = errorCount === 0 && warningCount === 0;
+    console.log(`Result: ${clean ? ok(parts + ' ✓') : errorCount > 0 ? err(parts) : warn(parts)}`);
     console.log('');
 
-    const failed = errorCount > 0 || (argv.strict && warningCount > 0);
     process.exit(failed ? 1 : 0);
   })
-  .catch(err => {
-    if (!argv.json) {
-      process.stderr.write(`\n${err.message}\nExit: 2 (fetch/parse failure)\n\n`);
+  .catch(e => {
+    if (argv.json) {
+      console.log(JSON.stringify({ error: e.message, code: e.code || 'ERROR', exit: 2 }));
     } else {
-      console.log(JSON.stringify({ error: err.message, exit: 2 }));
+      process.stderr.write(`\n${e.message}\nExit: 2 (could not fetch or read the file)\n\n`);
     }
     process.exit(2);
   });

@@ -39,7 +39,9 @@ npm install --save-dev @aiacta-org/ai-attribution-lint
 npx @aiacta-org/ai-attribution-lint https://yourdomain.com
 ```
 
-The linter automatically fetches `/.well-known/ai-attribution.txt` from the domain root. You do not need to include the path, just the domain is enough.
+A bare domain is enough (`example.com` and `https://example.com` behave the same; `https://` is assumed). The linter requests `/.well-known/ai-attribution.txt` from the **domain root**: any path you add (for example `https://example.com/blog`) is ignored. You can also pass the exact file URL. The legacy `/ai-attribution.txt` is only tried when the well-known path returns 404 or 410, and using it produces a warning.
+
+Fetching follows the conventions of RFC 8615, RFC 9116 and RFC 9309: at most 5 redirects (never from HTTPS to HTTP), a 512 KiB size limit, UTF-8 plain text expected, HTTPS expected, and a `User-Agent` of `ai-attribution-lint/<version> (+https://github.com/aiacta-org/aiacta)`. A server that answers `200` with an HTML page is reported as "file not found", not parsed. Every fetch failure says why: DNS, connection refused, TLS certificate, timeout, `403` (the server may block automated clients), `5xx`, too large, not UTF-8.
 
 ### Check a local file
 
@@ -60,15 +62,32 @@ npx @aiacta-org/ai-attribution-lint https://yourdomain.com --json
 npx @aiacta-org/ai-attribution-lint https://yourdomain.com --strict
 ```
 
+### Check that the webhook endpoint responds (opt-in)
+
+```bash
+npx @aiacta-org/ai-attribution-lint https://yourdomain.com --check-webhook
+```
+
+The linter makes **no request to URLs found inside the file** unless you ask. When you do, it sends one `HEAD` request (no redirects) and refuses loopback, private, link-local and reserved addresses, so linting a file from an untrusted pull request cannot be used to probe your network. Pass `--allow-private-network` to lint a staging or intranet webhook. Any answer except `404`, `410` or `5xx` counts as "the server is up", because webhook endpoints commonly accept only `POST` (`405`, `401` and `403` on `HEAD` are normal).
+
+Domain targets also fetch `/robots.txt` from the same origin to check for conflicts (§5.5).
+
+| Option | Meaning |
+|--------|---------|
+| `--json` | Machine-readable output (findings have stable `id`s such as `webhook-reachability.warn`) |
+| `--strict` | Warnings fail the run (exit 1) |
+| `--check-webhook` | Probe the `Citation-Webhook` endpoint |
+| `--allow-private-network` | Allow that probe to reach private/loopback addresses |
+
 ---
 
 ## Example output
 
 Running the linter against a well-configured domain produces per-field results
-for every field checked, exactly as described in the AIACTA whitepaper (§5.7):
+for every field checked, in the order of the AIACTA whitepaper (§5.7). Each finding is printed once. (The webhook line appears with `--check-webhook`; without it the line reads `... OK (valid HTTPS URL; reachability not checked ...)`.)
 
 ```
-ai-attribution.txt validator v1.0.12
+ai-attribution.txt validator v1.0.16
 
 Fetching: https://example.com/.well-known/ai-attribution.txt ... OK
 Schema-Version: 1.0 ... OK
@@ -79,7 +98,7 @@ Allow-Purpose: index ... OK (general search indexing)
 Disallow-Purpose: training ... OK (use for model training)
 Content-License: CC-BY-SA-4.0 ... OK (valid SPDX identifier)
 Reward-Tier: standard ... OK (opt-in to AAC distributions)
-Citation-Webhook: https://example.com/webhooks/ai-citations ... WARN (endpoint not reachable)
+Citation-Webhook: https://example.com/webhooks/ai-citations ... WARN (endpoint not reachable: HTTP 404)
 robots.txt: no AI-bot Disallow rules ... OK (no conflicts with Allow-Purpose)
 
 Result: 1 warning, 0 errors
@@ -114,7 +133,7 @@ Result: 1 warning, 0 errors
 | `Allow-Purpose` | Each value must be one of: `training`, `rag`, `index`, `quality-eval`. Case-insensitive. |
 | `Disallow-Purpose` | Same enum values as `Allow-Purpose`. |
 | `Reward-Tier` | Must be one of: `standard`, `premium`, `licensing-only`, `none`. |
-| `Citation-Webhook` | Must be a valid `https://` URL. A HEAD request is sent to check reachability - unreachable = warning, not error. Cross-domain webhooks trigger a warning (DNS verification required by AAC). |
+| `Citation-Webhook` | Must be a valid `https://` URL. Cross-domain webhooks trigger a warning (DNS verification required by AAC). With `--check-webhook` a `HEAD` request checks the endpoint responds; unreachable = warning, not error. |
 
 ### Conflict detection
 
@@ -130,7 +149,7 @@ Result: 1 warning, 0 errors
 |------|---------|
 | `0` | Passed - no errors. Warnings present but not in strict mode. |
 | `1` | Failed - one or more errors, or warnings in `--strict` mode. |
-| `2` | Fetch/parse failure - the file could not be retrieved or read. |
+| `2` | The file could not be fetched, read or decoded (DNS, TLS, timeout, 404, too large, not UTF-8, missing file), or the command line was invalid. |
 
 ---
 
