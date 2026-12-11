@@ -65,5 +65,6 @@ jobs:
             ISC,
             0BSD,
             Unlicense,
-            CC0-1.0
+            CC0-1.0,
+            Python-2.0
             
