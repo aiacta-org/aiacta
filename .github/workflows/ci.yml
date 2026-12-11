@@ -178,7 +178,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - python: '3.9'
+          - python: '3.10'
             requirements: packages/crawl-manifest-client/src/python/requirements.txt
             test_file: packages/crawl-manifest-client/tests/python_client.test.py
           - python: '3.11'
