@@ -187,6 +187,10 @@ app.post('/webhooks/ai-citations',
 );
 ```
 
+Using Python? Copy the runnable [Django](./examples/django/) or
+[Flask](./examples/flask/) receiver. Both verify the signature on the raw body,
+handle idempotency, and acknowledge within 10 seconds (§3.5) before processing.
+
 **Step 4 — Query crawl history**
 
 ```js
