@@ -53,9 +53,12 @@ const LOGICAL_UTILITY_SIGNALS = [
  * @param {string}   params.citationType     §3.2 citation_type field
  * @returns {'content_dependent'|'logical_utility'}
  */
-function classifyQuery({ queryText = '', queryCategoryL1 = '', queryCategoryL2 = '', citationType = '' }) {
+function classifyQuery({ queryText = '', queryCategoryL1 = '', queryCategoryL2 = '', citationType = '' } = {}) {
+  const normalizedCitationType = typeof citationType === 'string' ? citationType.trim().toLowerCase() : '';
+  const hasKnownCitationType = Boolean(normalizedCitationType && normalizedCitationType !== 'unknown');
+
   // Citation type is the strongest signal
-  if (citationType === 'factual_source' || citationType === 'recommendation') {
+  if (normalizedCitationType === 'factual_source' || normalizedCitationType === 'recommendation') {
     return 'content_dependent';
   }
 
@@ -76,8 +79,8 @@ function classifyQuery({ queryText = '', queryCategoryL1 = '', queryCategoryL2 =
     if (CONTENT_DEPENDENT_SIGNALS.some(r => r.test(queryText))) return 'content_dependent';
   }
 
-  // Default: if there's a citation, it's content-dependent
-  return citationType ? 'content_dependent' : 'logical_utility';
+  // Default: if there's a known citation type, it's content-dependent
+  return hasKnownCitationType ? 'content_dependent' : 'logical_utility';
 }
 
 /**
