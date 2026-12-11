@@ -20,18 +20,23 @@ const DESCRIPTION = {
 
 module.exports = function ruleRewardTier(parsed) {
   const errors   = [];
+  const warnings = [];
   const findings = [];
 
   const tier = parsed['Reward-Tier'];
 
   if (!tier) {
     // Reward-Tier is optional; absence means not participating
-    return { errors, warnings: [], findings };
+    return { errors, warnings, findings };
   }
 
   const norm = tier.toLowerCase();
 
-  if (VALID.has(norm)) {
+  if (VALID.has(norm) && tier !== norm) {
+    // Canonical form is lowercase (publications/DECISIONS.md D-003)
+    warnings.push(`Reward-Tier "${tier}" — non-canonical case; use "${norm}"`);
+    findings.push({ field: 'Reward-Tier', value: tier, status: 'warn', detail: `non-canonical case; use "${norm}"` });
+  } else if (VALID.has(norm)) {
     findings.push({
       field:  'Reward-Tier',
       value:  tier,
@@ -48,5 +53,5 @@ module.exports = function ruleRewardTier(parsed) {
     });
   }
 
-  return { errors, warnings: [], findings };
+  return { errors, warnings, findings };
 };

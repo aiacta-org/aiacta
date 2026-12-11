@@ -22,10 +22,22 @@ describe('schema-version rule', () => {
     expect(r.findings[0].status).toBe('warn');
   });
 
-  test('warns on unknown version', () => {
+  test('errors on an unsupported major version', () => {
     const r = ruleSchemaVersion({ 'Schema-Version': '2.0' });
-    expect(r.warnings.length).toBeGreaterThan(0);
+    expect(r.errors.length).toBe(1);
+    expect(r.findings[0].status).toBe('error');
+  });
+
+  test('warns on a newer minor version', () => {
+    const r = ruleSchemaVersion({ 'Schema-Version': '1.1' });
+    expect(r.errors.length).toBe(0);
+    expect(r.warnings.length).toBe(1);
     expect(r.findings[0].status).toBe('warn');
+  });
+
+  test.each(['1', '1.0.0', 'v1.0', 'abc'])('errors when "%s" is not MAJOR.MINOR', v => {
+    const r = ruleSchemaVersion({ 'Schema-Version': v });
+    expect(r.errors.length).toBe(1);
   });
 
   test('ok finding for valid 1.0', () => {
@@ -86,10 +98,22 @@ describe('purpose rule', () => {
     expect(r.findings[0]).toMatchObject({ field: 'Disallow-Purpose', value: 'training', status: 'ok' });
   });
 
-  test('case-insensitive validation', () => {
+  test('other cases are accepted but warn to use lowercase', () => {
     const r = rulePurpose({ 'Allow-Purpose': ['RAG', 'Training'] });
     expect(r.errors.length).toBe(0);
-    expect(r.findings.every(f => f.status === 'ok')).toBe(true);
+    expect(r.warnings.length).toBe(2);
+    expect(r.findings.every(f => f.status === 'warn')).toBe(true);
+    expect(r.findings[0].detail).toBe('non-canonical case; use "rag"');
+  });
+
+  test('the same purpose in Allow and Disallow is an error', () => {
+    const r = rulePurpose({ 'Allow-Purpose': ['rag', 'index'], 'Disallow-Purpose': ['RAG'] });
+    expect(r.errors).toEqual(['"rag" is listed in both Allow-Purpose and Disallow-Purpose']);
+  });
+
+  test('different purposes in Allow and Disallow do not conflict', () => {
+    const r = rulePurpose({ 'Allow-Purpose': ['rag'], 'Disallow-Purpose': ['training'] });
+    expect(r.errors.length).toBe(0);
   });
 
   test('all four valid values pass', () => {
@@ -116,7 +140,7 @@ describe('spdx-license rule', () => {
   test('passes on All-Rights-Reserved', () => {
     const r = ruleSpdxLicense({ 'Content-License': 'All-Rights-Reserved' });
     expect(r.errors.length).toBe(0);
-    expect(r.findings[0]).toMatchObject({ status: 'ok', detail: 'all rights reserved — highest distribution multiplier' });
+    expect(r.findings[0]).toMatchObject({ status: 'ok', detail: 'all rights reserved — AIACTA value, not an SPDX identifier; highest distribution multiplier' });
   });
 
   test('passes on valid SPDX identifier', () => {
@@ -179,8 +203,45 @@ describe('reward-tier rule', () => {
     expect(r.findings.length).toBe(0);
   });
 
-  test('case insensitive', () => {
+  test('other cases are accepted but warn to use lowercase', () => {
     const r = ruleRewardTier({ 'Reward-Tier': 'STANDARD' });
     expect(r.errors.length).toBe(0);
+    expect(r.warnings.length).toBe(1);
+    expect(r.findings[0]).toMatchObject({ status: 'warn', detail: 'non-canonical case; use "standard"' });
+  });
+});
+
+describe('contact rule: mailto URIs (RFC 9116 style)', () => {
+  test('accepts mailto:', () => {
+    const r = ruleContact({ Contact: ['mailto:licensing@example.com'] });
+    expect(r.findings[0]).toMatchObject({ status: 'ok', detail: 'valid mailto URI' });
+  });
+});
+
+describe('spdx-license rule: expressions', () => {
+  test('accepts an SPDX expression', () => {
+    const r = ruleSpdxLicense({ 'Content-License': 'CC-BY-4.0 OR MIT' });
+    expect(r.errors.length).toBe(0);
+    expect(r.findings[0]).toMatchObject({ status: 'ok', detail: 'valid SPDX expression' });
+  });
+  test('accepts WITH exceptions and parentheses', () => {
+    expect(ruleSpdxLicense({ 'Content-License': '(GPL-2.0-only WITH Classpath-exception-2.0) OR MIT' }).errors.length).toBe(0);
+  });
+  test('accepts LicenseRef-', () => {
+    const r = ruleSpdxLicense({ 'Content-License': 'LicenseRef-MyTerms' });
+    expect(r.findings[0]).toMatchObject({ status: 'ok', detail: 'custom license reference' });
+  });
+  test('warns on a deprecated identifier', () => {
+    const r = ruleSpdxLicense({ 'Content-License': 'GPL-2.0' });
+    expect(r.errors.length).toBe(0);
+    expect(r.warnings.length).toBe(1);
+    expect(r.findings[0].detail).toMatch(/deprecated/);
+  });
+  test('wrong case gets a hint', () => {
+    const r = ruleSpdxLicense({ 'Content-License': 'cc-by-4.0' });
+    expect(r.errors[0]).toMatch(/Did you mean "CC-BY-4.0"/);
+  });
+  test('a malformed expression is an error', () => {
+    expect(ruleSpdxLicense({ 'Content-License': 'MIT OR' }).errors.length).toBe(1);
   });
 });

@@ -113,33 +113,58 @@ Result: 1 warning, 0 errors
 
 ## What it checks
 
-### Required field
+Field names are case-insensitive. For enumerated values the canonical form is **lowercase**: another case is accepted with a `WARN` so files converge on one spelling.
 
-| Field | Rule |
-|-------|------|
-| `Schema-Version` | Must be present. Must equal `"1.0"`. Missing = warning (defaults to 1.0). Unknown version = warning. |
+### File syntax (§5.3, §5.6)
+
+| Check | Result |
+|-------|--------|
+| Line that is not `Field: value` | `WARN` (with line number), line ignored |
+| Field with an empty value | `WARN`, field ignored |
+| Single-value field that appears more than once | `WARN` ("only the last value is used") |
+| Unknown field close to a known one (`Allow-Purposes`) | `WARN` with "did you mean ...?" |
+| Other unknown field | `INFO`, ignored (a newer spec version may define it) |
+
+Crawlers must ignore unknown fields (§5.6); a validator reports them because a typo silently disables a preference.
+
+### Schema-Version
+
+| Value | Result |
+|-------|--------|
+| missing | `WARN`, 1.0 is assumed (§5.4) |
+| `1.0` | OK |
+| `1.1` (newer minor of a supported major) | `WARN`: newer fields may not be checked |
+| `2.0` (unsupported major) or not `MAJOR.MINOR` | `ERROR` |
 
 ### Strongly recommended fields
 
 | Field | Rule |
 |-------|------|
-| `Contact` | Should be present. Each value must be a valid email address or `https://` URL. |
-| `Content-License` | Should be present. Must be a full SPDX identifier (e.g. `CC-BY-SA-4.0`, not `CC-BY-SA`) or `All-Rights-Reserved`. Affects your AAC distribution multiplier. |
+| `Contact` | Should be present. Each value must be an email address, a `mailto:` URI or an `http(s)://` URL. |
+| `Content-License` | Should be present. Must be a valid SPDX identifier or expression (`CC-BY-SA-4.0`, `CC-BY-4.0 OR MIT`, `LicenseRef-MyTerms`), written in full (not `CC-BY-SA`). Deprecated identifiers (`GPL-2.0`) warn. `All-Rights-Reserved` is accepted as an AIACTA value; it is not an SPDX identifier. |
 
-### Optional fields with validation
+### Optional fields
 
 | Field | Rule |
 |-------|------|
-| `Allow-Purpose` | Each value must be one of: `training`, `rag`, `index`, `quality-eval`. Case-insensitive. |
-| `Disallow-Purpose` | Same enum values as `Allow-Purpose`. |
-| `Reward-Tier` | Must be one of: `standard`, `premium`, `licensing-only`, `none`. |
+| `Allow-Purpose`, `Disallow-Purpose` | Each value: `training`, `rag`, `index` or `quality-eval`. The same purpose in both fields is an `ERROR`. |
+| `Reward-Tier` | `standard`, `premium`, `licensing-only` or `none`. |
+| `Require-Citation`, `Require-Source-Link`, `Allow-UTM-Append` | `true` or `false`. |
+| `Citation-Format` | `title-only`, `url-only`, `title-and-url` or `author-title-url` (the last needs `Canonical-Author`). |
+| `Recrawl-After` | A number followed by `h`, `d` or `w` (`24h`, `7d`). `0` warns. |
+| `Licensing-URL` | A valid URL; `http://` warns. |
+| `Licensing-Contact` | Same shapes as `Contact`. |
+| `Preferred-UTM-Source` | Letters, digits, `.`, `_`, `-` only; ignored unless `Allow-UTM-Append: true`. |
 | `Citation-Webhook` | Must be a valid `https://` URL. Cross-domain webhooks trigger a warning (DNS verification required by AAC). With `--check-webhook` a `HEAD` request checks the endpoint responds; unreachable = warning, not error. |
 
-### Conflict detection
+### Conflict detection (robots.txt, §5.5)
 
-| Check | Rule |
-|-------|------|
-| `robots.txt` conflicts | If `robots.txt` has `Disallow: /` for known AI bots, a warning is shown because `robots.txt` takes precedence over `Allow-Purpose` (§5.5). |
+`robots.txt` takes precedence over `Allow-Purpose`. For domain targets the linter fetches `/robots.txt` and evaluates it per RFC 9309 for these crawlers: GPTBot, ClaudeBot, Google-Extended, PerplexityBot, Grok-Bot, CCBot, Bytespider, Diffbot.
+
+- A crawler uses the group that names it exactly; only if there is none does it use `User-agent: *`. Stacked `User-agent` lines share a group, and comments or unknown lines do not end one.
+- The longest matching `Allow`/`Disallow` wins (`Allow` wins a tie); `*` and `$` work as wildcards.
+- A crawler blocked from the whole site gives a `WARN`; partial path restrictions are reported as OK.
+- `404` means no restrictions. A `5xx` (or unreachable server) means crawlers must assume the whole site is disallowed, so it gives a `WARN`.
 
 ---
 

@@ -46,6 +46,7 @@
   },
   "dependencies": {
     "axios": "^1.6.0",
+    "spdx-expression-parse": "^4.0.0",
     "spdx-license-ids": "^3.0.0",
     "yargs": "^17.0.0"
   },

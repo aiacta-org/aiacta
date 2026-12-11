@@ -4,14 +4,7 @@
  */
 'use strict';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const URL_RE   = /^https?:\/\/.+/i;
-
-function classifyContact(value) {
-  if (EMAIL_RE.test(value)) return 'valid email';
-  if (URL_RE.test(value))   return 'valid URL';
-  return 'unrecognised format — expected email or https:// URL';
-}
+const { classifyContact } = require('./_util');
 
 module.exports = function ruleContact(parsed) {
   const errors   = [];
@@ -27,8 +20,7 @@ module.exports = function ruleContact(parsed) {
   }
 
   for (const value of contacts) {
-    const detail = classifyContact(value);
-    const isValid = detail === 'valid email' || detail === 'valid URL';
+    const { valid: isValid, detail } = classifyContact(value);
     findings.push({
       field:  'Contact',
       value,

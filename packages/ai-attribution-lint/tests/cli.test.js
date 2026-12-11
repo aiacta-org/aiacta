@@ -27,7 +27,8 @@ describe('whitepaper §5.7 output (golden)', () => {
     const file = write('sample.txt', SAMPLE);
     const { code, stdout } = await run([file, '--check-webhook']);
     // Differences from the paper's printed sample are intentional and recorded in
-    // publications/DECISIONS.md: validator version, extra OK details, enum case,
+    // publications/DECISIONS.md: validator version, extra OK details,
+    // the paper's own sample spells the enum "RAG" (canonical form is lowercase, so WARN),
     // and the webhook probe being opt-in (here .invalid never resolves).
     expect(stdout).toBe([
       '',
@@ -35,13 +36,13 @@ describe('whitepaper §5.7 output (golden)', () => {
       '',
       'Schema-Version: 1.0 ... OK',
       'Contact: licensing@example.com ... OK (valid email)',
-      'Allow-Purpose: RAG ... OK (real-time retrieval-augmented generation)',
+      'Allow-Purpose: RAG ... WARN (non-canonical case; use "rag")',
       'Disallow-Purpose: training ... OK (use for model training)',
       'Content-License: CC-BY-SA-4.0 ... OK (valid SPDX identifier)',
       'Reward-Tier: standard ... OK (opt-in to AAC distributions)',
       'Citation-Webhook: https://webhook.invalid/ai-citations ... WARN (endpoint not reachable: DNS resolution failed)',
       '',
-      'Result: 1 warning, 0 errors',
+      'Result: 2 warnings, 0 errors',
       '',
       '',
     ].join('\n'));
