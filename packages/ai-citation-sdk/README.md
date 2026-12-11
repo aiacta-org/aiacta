@@ -29,25 +29,8 @@ It provides:
 **Node.js**
 ```bash
 npm install @aiacta-org/ai-citation-sdk
-```
-
-**Python**
-```bash
-pip install ai-citation-sdk
-```
-
-**Go**
-```bash
-go get github.com/aiacta-org/aiacta/ai-citation-sdk
-```
-
----
-
-## Quick Start
-
-### Node.js — Express middleware (recommended)
-
-```javascript
+pip install "git+[https://github.com/aiacta-org/aiacta.git#subdirectory=packages/ai-citation-sdk/src/python](https://github.com/aiacta-org/aiacta.git#subdirectory=packages/ai-citation-sdk/src/python)"
+go get [github.com/aiacta-org/aiacta/packages/ai-citation-sdk/src/go](https://github.com/aiacta-org/aiacta/packages/ai-citation-sdk/src/go)
 const express = require('express');
 const { createExpressMiddleware } = require('@aiacta-org/ai-citation-sdk');
 
@@ -77,42 +60,11 @@ app.post(
 );
 
 app.listen(3000);
-```
-
-### Node.js — manual verification
-
-```javascript
-const { verifyWebhookSignature } = require('@aiacta-org/ai-citation-sdk');
-
-app.post('/webhooks/ai-citations', express.raw({ type: 'application/json' }), async (req, res) => {
-  try {
-    const valid = verifyWebhookSignature(
-      req.body,                                    // raw Buffer
-      req.headers['aiacta-webhook-timestamp'],       // UNIX seconds string
-      req.headers['aiacta-webhook-signature'],             // 'sha256=<hex>'
-      process.env.WEBHOOK_SECRET
-    );
-    if (!valid) return res.status(401).json({ error: 'Invalid signature' });
-  } catch (err) {
-    // Timestamp outside ±5 min window — possible replay attack
-    return res.status(400).json({ error: err.message });
-  }
-
-  res.status(200).json({ status: 'accepted' });
-
-  const event = JSON.parse(req.body.toString());
-  console.log('Provider:', event.provider);
-  console.log('Cited URL:', event.citation.url);
-});
-```
-
-### Python
-
-```python
-from aiacta import verify_webhook_signature
+import os
+from aiacta import verify_webhook_signature, process_event, with_retry
 
 @app.route('/webhooks/ai-citations', methods=['POST'])
-def citation_webhook():
+async def citation_webhook():
     raw_body  = request.get_data()
     timestamp = request.headers.get('AIACTA-Webhook-Timestamp')
     sig       = request.headers.get('AIACTA-Webhook-Signature')
@@ -126,42 +78,60 @@ def citation_webhook():
     if not valid:
         return {'error': 'Invalid signature'}, 401
 
-    event = request.get_json(force=True)
-    print(f"Citation: {event['citation']['url']} via {event['provider']}")
+    payload = request.get_json(force=True)
+    await process_event(
+        payload,
+        is_processed=db.citations.exists,
+        mark_processed=db.citations.mark_processed,
+        on_event=db.citations.insert,
+    )
     return {'status': 'accepted'}, 200
-```
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"os"
 
-### Go
+	aiacta "[github.com/aiacta-org/aiacta/packages/ai-citation-sdk/src/go](https://github.com/aiacta-org/aiacta/packages/ai-citation-sdk/src/go)"
+)
 
-```go
-import "github.com/aiacta-org/aiacta/ai-citation-sdk"
+const maxWebhookBodyBytes = 1 << 20 // 1 MiB
 
 func webhookHandler(w http.ResponseWriter, r *http.Request) {
-    body, _ := io.ReadAll(r.Body)
-    timestamp := r.Header.Get("AIACTA-Webhook-Timestamp")
-    sig       := r.Header.Get("AIACTA-Webhook-Signature")
-    secret    := os.Getenv("WEBHOOK_SECRET")
+	r.Body = http.MaxBytesReader(w, r.Body, maxWebhookBodyBytes)
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Invalid or oversized payload", http.StatusBadRequest)
+		return
+	}
 
-    ok, err := aiacta.VerifyWebhookSignature(body, timestamp, sig, secret)
-    if err != nil {
-        http.Error(w, err.Error(), http.StatusBadRequest)
-        return
-    }
-    if !ok {
-        http.Error(w, "Invalid signature", http.StatusUnauthorized)
-        return
-    }
+	timestamp := r.Header.Get("AIACTA-Webhook-Timestamp")
+	sig       := r.Header.Get("AIACTA-Webhook-Signature")
+	secret    := os.Getenv("WEBHOOK_SECRET")
 
-    w.WriteHeader(http.StatusOK)
-    // process event...
+	ok, err := aiacta.VerifyWebhookSignature(body, timestamp, sig, secret)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if !ok {
+		http.Error(w, "Invalid signature", http.StatusUnauthorized)
+		return
+	}
+
+	var event aiacta.CitationEvent
+	if err := json.Unmarshal(body, &event); err != nil {
+		http.Error(w, "Malformed JSON", http.StatusBadRequest)
+		return
+	}
+
+	if err := aiacta.ProcessEvent([]aiacta.CitationEvent{event}, store, handleEvent); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
 }
-```
-
----
-
-## Citation Event Schema
-
-```json
 {
   "schema_version": "1.0",
   "provider": "anthropic",
@@ -170,7 +140,7 @@ func webhookHandler(w http.ResponseWriter, r *http.Request) {
   "idempotency_key": "idem_01J4KXQN_f3a9b2c1",
   "timestamp": "2026-03-24T09:14:00Z",
   "citation": {
-    "url": "https://yourdomain.com/articles/your-article",
+    "url": "[https://yourdomain.com/articles/your-article](https://yourdomain.com/articles/your-article)",
     "citation_type": "factual_source",
     "context_summary": "Used to answer question about ...",
     "query_category_l1": "technology",
@@ -182,62 +152,3 @@ func webhookHandler(w http.ResponseWriter, r *http.Request) {
     "user_interface": "chat"
   }
 }
-```
-
-**Privacy note:** `user_country` is always country-level only. AI providers are prohibited from including user IDs or sub-country geodata (§3.3).
-
----
-
-## Security Details
-
-The signature covers: `timestamp + "." + raw_json_body`
-
-```
-signature = HMAC-SHA256(shared_secret, signed_payload)
-header    = "sha256=" + hex(signature)
-```
-
-The SDK uses `crypto.timingSafeEqual()` (Node.js), `hmac.compare_digest()` (Python), and `hmac.Equal()` (Go) to prevent timing oracle attacks.
-
----
-
-## API Reference
-
-### Node.js
-
-| Export | Description |
-|--------|-------------|
-| `verifyWebhookSignature(payload, timestamp, sigHeader, secret)` | Returns `boolean`. Throws `Error` if timestamp is outside ±300s. |
-| `processEvent(event, store, onEvent)` | Processes with idempotency check. |
-| `createExpressMiddleware({ secret, store, onEvent })` | Drop-in Express route handler. |
-
-### Python
-
-| Function | Description |
-|----------|-------------|
-| `verify_webhook_signature(payload, timestamp, sig_header, secret)` | Returns `True` if valid. Raises `ValueError` on timestamp violation. |
-
-### Go
-
-| Function | Description |
-|----------|-------------|
-| `VerifyWebhookSignature(rawBody, timestamp, sigHeader, secret)` | Returns `(bool, error)`. Error if timestamp outside window. |
-| `ProcessEvent(events, store, handler)` | Idempotent batch processing. |
-| `TruncateToMinute(t time.Time)` | Timestamp formatting per §3.2. |
-
----
-
-## Related packages
-
-| Package | Purpose |
-|---------|---------|
-| [`@aiacta-org/ai-attribution-lint`](https://www.npmjs.com/package/@aiacta-org/ai-attribution-lint) | Validate your `ai-attribution.txt` |
-| [`@aiacta-org/crawl-manifest-client`](https://www.npmjs.com/package/@aiacta-org/crawl-manifest-client) | Query AI providers' crawl history |
-
----
-
-## License & Copyright
-
-Copyright © 2026 Eric Michel, PhD. Licensed under the [Apache License 2.0](../../LICENSE).
-
-Part of the [AIACTA open standard](https://github.com/aiacta-org/aiacta).

@@ -1,4 +1,4 @@
-module github.com/aiacta-org/aiacta/ai-citation-sdk
+module github.com/aiacta-org/aiacta/packages/ai-citation-sdk/src/go
 
 go 1.21
 
