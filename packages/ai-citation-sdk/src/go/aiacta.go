@@ -86,7 +86,8 @@ func VerifyWebhookSignature(rawBody []byte, timestamp, sigHeader, secret string)
 // TruncateToMinute truncates an ISO 8601 timestamp to minute precision
 // as required by §3.2 (prevents timing-attack re-identification of users).
 func TruncateToMinute(t time.Time) string {
-	truncated := time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), 0, 0, time.UTC)
+	u := t.UTC()
+	truncated := time.Date(u.Year(), u.Month(), u.Day(), u.Hour(), u.Minute(), 0, 0, time.UTC)
 	return truncated.Format("2006-01-02T15:04:00Z")
 }
 
