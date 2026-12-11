@@ -64,11 +64,11 @@ New to the project? See the [FAQ](./docs/FAQ.md).
 
 This monorepo contains the complete reference implementation of all five proposals
 from the [AIACTA v1.0 whitepaper](./publications/AIACTA_FrameworkV1_0_EricMichel_2026March24.pdf).
-The normative text lives in [`docs/proposals/`](./docs/proposals/).
+The normative text lives in [`docs/proposals/`](./docs/proposals/). HTTP header names are defined in [`docs/headers.md`](./docs/headers.md).
 
 | # | Proposal | Implementation Cost |
 |---|----------|---------------------|
-| 1 | Structured Crawl Manifests (`X-AIACTA-Crawl-Purpose` + pull API) | ~6–12 weeks |
+| 1 | Structured Crawl Manifests (`AIACTA-Crawl-Purpose` + pull API) | ~6–12 weeks |
 | 2 | Standardised Publisher Citation Webhook API | ~12–20 weeks |
 | 3 | Referrer Header Standardisation | Near-zero (config change) |
 | 4 | `ai-attribution.txt` Open Standard | Low (spec adoption + parser) |
@@ -81,7 +81,7 @@ The normative text lives in [`docs/proposals/`](./docs/proposals/).
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                         AI Provider                                 │
-│  ┌─────────────┐   X-AIACTA-Crawl-Purpose    ┌──────────────────────┐   │
+│  ┌─────────────┐   AIACTA-Crawl-Purpose    ┌──────────────────────┐   │
 │  │  AI Crawler │ ──────────────────────▶ │  Publisher Site      │   │
 │  └─────────────┘                         │  .well-known/ai-     │   │
 │  ┌─────────────┐                         │  attribution.txt     │   │
@@ -215,7 +215,7 @@ implementation requirements. The fastest path to Tier Bronze:
 
 1. Set `Referrer-Policy: origin` on all outbound link responses.
 2. Fetch and parse `/.well-known/ai-attribution.txt` at crawl time.
-3. Send `X-AIACTA-Crawl-Purpose` and `X-AIACTA-Crawl-Session` headers with every crawl.
+3. Send `AIACTA-Crawl-Purpose` and `AIACTA-Crawl-Session` headers with every crawl.
 
 To test your implementation end-to-end before deploying (requires Docker):
 
@@ -256,7 +256,7 @@ High-priority areas: **Go SDK**, **CMS plugins**, **PostgreSQL adapter**,
 | Tier | Badge | Requirements |
 |------|-------|-------------|
 | 🥉 Bronze | `AIACTA-Bronze` | Referrer headers + `ai-attribution.txt` parsing |
-| 🥈 Silver | `AIACTA-Silver` | Bronze + Crawl Manifest API + `X-AIACTA-Crawl-Purpose` |
+| 🥈 Silver | `AIACTA-Silver` | Bronze + Crawl Manifest API + `AIACTA-Crawl-Purpose` |
 | 🥇 Gold   | `AIACTA-Gold`   | Silver + Citation Webhook API |
 | 💎 Platinum | `AIACTA-Platinum` | Gold + AAC participation + annual audit |
 

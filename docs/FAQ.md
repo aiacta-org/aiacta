@@ -36,7 +36,7 @@ When an AI system cites your content, the provider sends a signed HTTP POST to t
 
 ## What is a crawl manifest?
 
-An API an AI provider exposes so a publisher can list the URLs that provider crawled, when, and for what purpose. Crawlers also send an `X-AIACTA-Crawl-Purpose` header. See [Proposal 1](./proposals/proposal-1-crawl-manifests.md) and [`@aiacta-org/crawl-manifest-client`](../packages/crawl-manifest-client).
+An API an AI provider exposes so a publisher can list the URLs that provider crawled, when, and for what purpose. Crawlers also send an `AIACTA-Crawl-Purpose` header. See [Proposal 1](./proposals/proposal-1-crawl-manifests.md) and [`@aiacta-org/crawl-manifest-client`](../packages/crawl-manifest-client).
 
 ## What is the AAC?
 
@@ -48,7 +48,7 @@ The specification is v1.0 and the code in this repository is a reference impleme
 
 ## What are the compliance tiers?
 
-Bronze (referrer headers and `ai-attribution.txt` parsing), Silver (adds the crawl manifest API and `X-AIACTA-Crawl-Purpose`), Gold (adds the citation webhook API) and Platinum (adds AAC participation and an annual audit). See [compliance-tiers.md](./compliance-tiers.md).
+Bronze (referrer headers and `ai-attribution.txt` parsing), Silver (adds the crawl manifest API and `AIACTA-Crawl-Purpose`), Gold (adds the citation webhook API) and Platinum (adds AAC participation and an annual audit). See [compliance-tiers.md](./compliance-tiers.md).
 
 ## How do I contribute?
 

@@ -123,8 +123,8 @@ app.post(
   '/webhooks/ai-citations',
   express.raw({ type: 'application/json' }),
   (req, res) => {
-    const timestamp = req.headers['x-aiacta-webhook-timestamp'];
-    const sigHeader = req.headers['x-aiacta-webhook-signature'];
+    const timestamp = req.headers['aiacta-webhook-timestamp'];
+    const sigHeader = req.headers['aiacta-webhook-signature'];
     const rawBody   = req.body; // Buffer
 
     // ── Step 1: Verify timestamp is within ±5 minutes (replay attack prevention §3.4)
@@ -136,7 +136,7 @@ app.post(
     // ── Step 2: Verify HMAC-SHA256 signature (§3.4A)
     // The signed payload is: timestamp + "." + raw_json_body
     if (!sigHeader) {
-      return res.status(401).json({ error: 'Missing X-AIACTA-Webhook-Signature header' });
+      return res.status(401).json({ error: 'Missing AIACTA-Webhook-Signature header' });
     }
 
     const signedPayload = Buffer.concat([

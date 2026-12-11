@@ -16,6 +16,7 @@ const { verifyProviderSignature } = require('./verify-provider-signature');
 const { checkPoI }                = require('./proof-of-inference');
 const { checkVelocityGateway }    = require('./velocity-throttle');
 const { forwardWebhook }          = require('./webhook-forwarder');
+const { readHeader }               = require('./headers');
 
 const app = express();
 app.use(express.raw({ type: 'application/json' }));
@@ -37,7 +38,7 @@ async function resolvePublisherWebhook(domain) {
     const res = await axios.get(
       `${AAC_SERVER_URL}/internal/publishers/${encodeURIComponent(domain)}/webhook`,
       {
-        headers: AIACTA_INTERNAL_KEY ? { 'X-AIACTA-Internal-Key': AIACTA_INTERNAL_KEY } : {},
+        headers: AIACTA_INTERNAL_KEY ? { 'AIACTA-Internal-Key': AIACTA_INTERNAL_KEY } : {},
         timeout: 3_000,
       }
     );
@@ -49,9 +50,15 @@ async function resolvePublisherWebhook(domain) {
 }
 
 app.post('/gateway/dispatch', async (req, res) => {
-  const timestamp  = req.headers['x-aiacta-timestamp'];
-  const signature  = req.headers['x-aiacta-signature'];
-  const providerId = req.headers['x-aiacta-provider'];
+  const tsHeader  = readHeader(req.headers, 'Timestamp');
+  const sigHeader = readHeader(req.headers, 'Signature');
+  const provHeader = readHeader(req.headers, 'Provider');
+  if (tsHeader.conflict || sigHeader.conflict || provHeader.conflict) {
+    return res.status(400).json({ error: 'Conflicting AIACTA-* and X-AIACTA-* headers' });
+  }
+  const timestamp  = tsHeader.value;
+  const signature  = sigHeader.value;
+  const providerId = provHeader.value;
   const rawBody    = req.body;
 
   // Step 1: Verify provider identity

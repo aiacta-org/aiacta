@@ -88,8 +88,8 @@ app.post('/webhooks/ai-citations', express.raw({ type: 'application/json' }), as
   try {
     const valid = verifyWebhookSignature(
       req.body,                                    // raw Buffer
-      req.headers['x-aiacta-webhook-timestamp'],       // UNIX seconds string
-      req.headers['x-aiacta-webhook-signature'],             // 'sha256=<hex>'
+      req.headers['aiacta-webhook-timestamp'],       // UNIX seconds string
+      req.headers['aiacta-webhook-signature'],             // 'sha256=<hex>'
       process.env.WEBHOOK_SECRET
     );
     if (!valid) return res.status(401).json({ error: 'Invalid signature' });
@@ -114,8 +114,8 @@ from aiacta import verify_webhook_signature
 @app.route('/webhooks/ai-citations', methods=['POST'])
 def citation_webhook():
     raw_body  = request.get_data()
-    timestamp = request.headers.get('X-AIACTA-Webhook-Timestamp')
-    sig       = request.headers.get('X-AIACTA-Webhook-Signature')
+    timestamp = request.headers.get('AIACTA-Webhook-Timestamp')
+    sig       = request.headers.get('AIACTA-Webhook-Signature')
     secret    = os.environ['WEBHOOK_SECRET']
 
     try:
@@ -138,8 +138,8 @@ import "github.com/aiacta-org/aiacta/ai-citation-sdk"
 
 func webhookHandler(w http.ResponseWriter, r *http.Request) {
     body, _ := io.ReadAll(r.Body)
-    timestamp := r.Header.Get("X-AIACTA-Webhook-Timestamp")
-    sig       := r.Header.Get("X-AIACTA-Webhook-Signature")
+    timestamp := r.Header.Get("AIACTA-Webhook-Timestamp")
+    sig       := r.Header.Get("AIACTA-Webhook-Signature")
     secret    := os.Getenv("WEBHOOK_SECRET")
 
     ok, err := aiacta.VerifyWebhookSignature(body, timestamp, sig, secret)

@@ -5,8 +5,8 @@ module.exports = {
   route: '/webhooks/ai-citations',
   method: 'POST',
   handler: async (req, res) => {
-    const ts = req.headers['x-aiacta-webhook-timestamp'];
-    const sig = req.headers['x-aiacta-webhook-signature'];
+    const ts = req.headers['aiacta-webhook-timestamp'];
+    const sig = req.headers['aiacta-webhook-signature'];
         
     const expected = 'sha256=' + crypto
       .createHmac('sha256', process.env.AIACTA_WEBHOOK_SECRET)

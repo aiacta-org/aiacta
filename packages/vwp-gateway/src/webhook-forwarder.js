@@ -93,8 +93,8 @@ async function forwardWebhook(event, providerId) {
     await axios.post(endpoint, payload, {
       headers: {
         'Content-Type':           'application/json',
-        'X-AIACTA-Webhook-Signature':       sig,
-        'X-AIACTA-Webhook-Timestamp': timestamp,
+        'AIACTA-Webhook-Signature':       sig,
+        'AIACTA-Webhook-Timestamp': timestamp,
       },
       timeout: PUBLISHER_TIMEOUT_MS,
       // Disable redirects — a redirect could bypass the URL validation above

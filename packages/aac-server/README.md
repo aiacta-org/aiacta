@@ -100,7 +100,7 @@ GET  /v1/distribution/:run_id
 
 ```
 POST /v1/provenance/query
-  Requires X-AIACTA-Provenance-Key header.
+  Requires AIACTA-Provenance-Key header.
 
 GET  /v1/provenance/audit-trail/*url
   Full citation audit trail for a content URL.

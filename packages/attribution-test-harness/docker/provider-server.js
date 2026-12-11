@@ -67,7 +67,7 @@ function json(res, statusCode, obj) {
   const body = JSON.stringify(obj);
   res.writeHead(statusCode, {
     'Content-Type': 'application/json',
-    'X-AIACTA-Version': '1.0',
+    'AIACTA-Version': '1.0',
     'X-RateLimit-Remaining': '59',
     'X-RateLimit-Reset': String(Math.floor(Date.now() / 1000) + 3600),
   });
@@ -86,8 +86,8 @@ async function dispatchWebhook(url, event) {
       headers: {
         'Content-Type': 'application/json',
         'Content-Length': Buffer.byteLength(payload),
-        'X-AIACTA-Webhook-Signature': sig,
-        'X-AIACTA-Webhook-Timestamp': timestamp,
+        'AIACTA-Webhook-Signature': sig,
+        'AIACTA-Webhook-Timestamp': timestamp,
       },
     }, res => { res.resume(); res.on('end', resolve); });
     req.setTimeout(10_000, () => reject(new Error('Publisher webhook timeout (§3.5: 10s limit)')));
