@@ -18,7 +18,7 @@
 function nowMinutePrecision() {
   const d = new Date();
   d.setSeconds(0, 0);
-  return d.toISOString().replace('.000Z', ':00Z').replace(/\.\d{3}Z$/, ':00Z');
+  return d.toISOString().slice(0, 16) + ':00Z';
 }
 
 /**
