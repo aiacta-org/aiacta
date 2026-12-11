@@ -141,7 +141,7 @@ Crawlers must ignore unknown fields (§5.6); a validator reports them because a 
 | Field | Rule |
 |-------|------|
 | `Contact` | Should be present. Each value must be an email address, a `mailto:` URI or an `http(s)://` URL. |
-| `Content-License` | Should be present. Must be a valid SPDX identifier or expression (`CC-BY-SA-4.0`, `CC-BY-4.0 OR MIT`, `LicenseRef-MyTerms`), written in full (not `CC-BY-SA`). Deprecated identifiers (`GPL-2.0`) warn. `All-Rights-Reserved` is accepted as an AIACTA value; it is not an SPDX identifier. |
+| `Content-License` | Should be present. Must be a valid SPDX identifier or expression (`CC-BY-SA-4.0`, `CC-BY-4.0 OR MIT`, `LicenseRef-MyTerms`), written in full (not `CC-BY-SA`). Deprecated identifiers (`GPL-2.0`) warn. Licence ids are checked against the SPDX list; exception names after `WITH` (e.g. `Classpath-exception-2.0`) are checked for syntax only. `All-Rights-Reserved` is accepted as an AIACTA value; it is not an SPDX identifier. |
 
 ### Optional fields
 

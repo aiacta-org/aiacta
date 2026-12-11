@@ -11,9 +11,10 @@
  * Full identifiers are required (CC-BY-SA-4.0, not CC-BY-SA) because the distribution engine
  * looks licences up by exact key; short forms would silently get the default multiplier.
  * Deprecated identifiers (e.g. GPL-2.0) are valid but produce a WARN.
+ * Exception ids after WITH are checked for syntax only (see src/spdx-expression.js).
  */
 'use strict';
-const parseSpdx = require('spdx-expression-parse');
+const { parseSpdx } = require('../spdx-expression');
 const spdxIds   = require('spdx-license-ids');
 const deprecated = new Set(require('spdx-license-ids/deprecated'));
 
