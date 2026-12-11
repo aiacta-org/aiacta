@@ -1,0 +1,13 @@
+# AIACTA example Worker — serve /.well-known/ai-attribution.txt from KV
+# and log AIACTA-Crawl-Purpose / AIACTA-Crawl-Session (Proposal 4 §5, docs/headers.md).
+# Setup instructions: README.md
+
+name = "aiacta-attribution-worker"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Create the namespace first, then paste its id below:
+#   wrangler kv namespace create AI_ATTRIBUTION
+[[kv_namespaces]]
+binding = "AI_ATTRIBUTION"
+id = "REPLACE_WITH_YOUR_NAMESPACE_ID"

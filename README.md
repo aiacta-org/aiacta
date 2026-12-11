@@ -131,6 +131,21 @@ The normative text lives in [`docs/proposals/`](./docs/proposals/). HTTP header 
 
 ---
 
+## Examples
+
+Ready-to-copy integrations live in [`examples/`](./examples/):
+
+| Example | Description |
+|---------|-------------|
+| [`cloudflare-worker`](./examples/cloudflare-worker) | Serve `/.well-known/ai-attribution.txt` from Workers KV, `Link` discovery header, AI crawl logging (§5, §2.4) |
+| [`substack-integration`](./examples/substack-integration) | Cloudflare Worker for Substack authors with citation webhooks |
+| [`nginx-config`](./examples/nginx-config) | nginx logging of `AIACTA-Crawl-Purpose` / `AIACTA-Crawl-Session` (§2.4) |
+| [`wordpress-plugin`](./examples/wordpress-plugin) | PHP citation webhook receiver plugin |
+| [`ghost-integration`](./examples/ghost-integration) | Ghost CMS integration |
+| [`ai-attribution.txt.example`](./examples/ai-attribution.txt.example) | Annotated sample `ai-attribution.txt` (§5) |
+
+---
+
 ## Quick Start
 
 ### For Publishers
