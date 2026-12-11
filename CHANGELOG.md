@@ -8,6 +8,13 @@ Commit message format matters. See CONTRIBUTING.md(§5.2) for details.
 
 ---
 
+## [1.0.15](https://github.com/aiacta-org/aiacta/compare/v1.0.14...v1.0.15) (2026-12-11)
+
+
+### Bug Fixes
+
+* **ci:** quote pip specs, upgrade setuptools, use npm ci in security.yml audits ([#188](https://github.com/aiacta-org/aiacta/issues/188)) ([1859189](https://github.com/aiacta-org/aiacta/commit/185918932e9e04a70fb778fe9a24adcae9ca416f))
+
 ## [1.0.14](https://github.com/aiacta-org/aiacta/compare/v1.0.13...v1.0.14) (2026-04-21)
 
 
