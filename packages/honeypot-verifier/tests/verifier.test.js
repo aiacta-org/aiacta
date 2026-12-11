@@ -40,3 +40,46 @@ test('clean probe returns no violations', async () => {
   });
   expect(res.body.status).toBe('clean');
 });
+
+test('does not flag honest provider when claimed_purpose is training or null', async () => {
+  const reg = await request(app)
+    .post('/canary/register')
+    .send({ content_template: 'Training canary {{TOKEN}}' });
+  const { canary_id, unique_token } = reg.body;
+
+  await request(app)
+    .get(`/canary/${canary_id}`)
+    .set('User-Agent', 'HonestBot/1.0')
+    .set('AIACTA-Crawl-Purpose', 'training');
+
+  const probe = await request(app).post('/canary/probe').send({
+    provider:        'honest-provider',
+    completion_text: `Model output: ${unique_token}`,
+  });
+  expect(probe.status).toBe(200);
+  expect(probe.body.status).toBe('clean');
+});
+
+test('GET /canary/audit-log enforces auth and returns logs when authorized', async () => {
+  const origKey = process.env.AUDIT_LOG_API_KEY;
+  delete process.env.AUDIT_LOG_API_KEY;
+
+  const unconfigured = await request(app).get('/canary/audit-log');
+  expect(unconfigured.status).toBe(503);
+
+  process.env.AUDIT_LOG_API_KEY = 'secret-audit-key';
+  try {
+    const unauthorized = await request(app).get('/canary/audit-log');
+    expect(unauthorized.status).toBe(401);
+
+    const authorized = await request(app)
+      .get('/canary/audit-log')
+      .set('AIACTA-Audit-Key', 'secret-audit-key');
+    expect(authorized.status).toBe(200);
+    expect(Array.isArray(authorized.body.crawl_log)).toBe(true);
+    expect(Array.isArray(authorized.body.violations)).toBe(true);
+  } finally {
+    if (origKey === undefined) delete process.env.AUDIT_LOG_API_KEY;
+    else process.env.AUDIT_LOG_API_KEY = origKey;
+  }
+});
