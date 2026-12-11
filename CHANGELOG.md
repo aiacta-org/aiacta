@@ -8,6 +8,14 @@ Commit message format matters. See CONTRIBUTING.md(§5.2) for details.
 
 ---
 
+## [1.0.17](https://github.com/aiacta-org/aiacta/compare/v1.0.16...v1.0.17) (2026-12-11)
+
+
+### Bug Fixes
+
+* lint-fetch and output check ([#256](https://github.com/aiacta-org/aiacta/issues/256)) ([1ec424a](https://github.com/aiacta-org/aiacta/commit/1ec424a1c5cb3108ca8c63ce676d0e27c754fe7c))
+* minute-precision UTC timestamp formatting in Node SDK, test harness, and Go SDK ([#221](https://github.com/aiacta-org/aiacta/issues/221)) ([2239972](https://github.com/aiacta-org/aiacta/commit/223997290aabc7cdadaf5a1b21c13fe23f88e48e))
+
 ## [1.0.16](https://github.com/aiacta-org/aiacta/compare/v1.0.15...v1.0.16) (2026-12-11)
 
 
