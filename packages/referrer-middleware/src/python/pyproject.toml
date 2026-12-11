@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aiacta-referrer-middleware"
+version = "1.0.16"
+description = "Python WSGI middleware that sets Referrer-Policy: origin for AI-referred traffic (AIACTA Proposal 3, §4.2–4.4)"
+requires-python = ">=3.8"
+license = { text = "Apache-2.0" }
+dependencies = []
+
+[tool.setuptools]
+py-modules = ["referrer_middleware"]

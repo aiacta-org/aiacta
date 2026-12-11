@@ -3,11 +3,12 @@
 // Implements:
 //   - VerifyWebhookSignature — HMAC-SHA256 request verification (§3.4A)
 //   - ProcessEvent           — Idempotent citation event processing (§3.2)
-//   - WithRetry              — Delivery retry schedule (§3.5)
+//   - WithRetry              — Context-aware delivery retry schedule (§3.5)
 //   - TruncateToMinute       — Event timestamp minute precision (§3.2)
 package aiacta
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -28,26 +29,26 @@ var RetryDelaysSeconds = []int{0, 30, 300, 1800, 7200, 43200}
 
 // CitationEvent represents a single AIACTA citation event payload (§3.2).
 type CitationEvent struct {
-	SchemaVersion  string     `json:"schema_version"`
-	Provider       string     `json:"provider"`
-	EventType      string     `json:"event_type"`
-	EventID        string     `json:"event_id"`
-	IdempotencyKey string     `json:"idempotency_key"`
-	Timestamp      string     `json:"timestamp"` // minute precision only (§3.2)
-	Citation       Citation   `json:"citation"`
+	SchemaVersion  string      `json:"schema_version"`
+	Provider       string      `json:"provider"`
+	EventType      string      `json:"event_type"`
+	EventID        string      `json:"event_id"`
+	IdempotencyKey string      `json:"idempotency_key"`
+	Timestamp      string      `json:"timestamp"` // minute precision only (§3.2)
+	Citation       Citation    `json:"citation"`
 	Attribution    Attribution `json:"attribution"`
 }
 
 // Citation holds the per-event citation details.
 type Citation struct {
-	URL              string `json:"url"`
-	CitationType     string `json:"citation_type"`
-	ContextSummary   string `json:"context_summary,omitempty"`
-	QueryCategoryL1  string `json:"query_category_l1,omitempty"`
-	QueryCategoryL2  string `json:"query_category_l2,omitempty"`
-	Model            string `json:"model,omitempty"`
-	ResponseLocale   string `json:"response_locale,omitempty"`
-	UserCountry      string `json:"user_country,omitempty"` // country-level only (§3.3)
+	URL             string `json:"url"`
+	CitationType    string `json:"citation_type"`
+	ContextSummary  string `json:"context_summary,omitempty"`
+	QueryCategoryL1 string `json:"query_category_l1,omitempty"`
+	QueryCategoryL2 string `json:"query_category_l2,omitempty"`
+	Model           string `json:"model,omitempty"`
+	ResponseLocale  string `json:"response_locale,omitempty"`
+	UserCountry     string `json:"user_country,omitempty"` // country-level only (§3.3)
 }
 
 // Attribution describes how the citation was presented to the user.
@@ -110,26 +111,59 @@ func ProcessEvent(events []CitationEvent, store IdempotencyStore, handler EventH
 		if store.Has(e.IdempotencyKey) {
 			continue
 		}
-		if err := handler(e); err != nil {
-			return fmt.Errorf("handler error for event %s: %w", e.EventID, err)
-		}
-		store.Set(e.IdempotencyKey)
-	}
-	return nil
-}
+		if err := handler(e
 
-// WithRetry executes fn up to len(RetryDelaysSeconds) times using the
-// AIACTA delivery retry schedule (§3.5). Returns an error if all attempts fail.
-func WithRetry(fn func() error) error {
-	for attempt, delay := range RetryDelaysSeconds {
-		if delay > 0 {
-			time.Sleep(time.Duration(delay) * time.Second)
-		}
-		if err := fn(); err == nil {
-			return nil
-		} else if attempt == len(RetryDelaysSeconds)-1 {
-			return fmt.Errorf("dead-lettered after %d attempts: %w", len(RetryDelaysSeconds), err)
-		}
-	}
-	return nil
+cat << 'EOF' > packages/ai-citation-sdk/package.json
+{
+  "name": "@aiacta-org/ai-citation-sdk",
+  "version": "1.0.16",
+  "description": "Webhook receiver SDK for AIACTA citation events. HMAC-SHA256 signature verification, idempotency, and Express middleware (AIACTA Proposal 2, §3.4)",
+  "author": "Eric Michel",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/aiacta-org/aiacta/tree/main/packages/ai-citation-sdk#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aiacta-org/aiacta.git",
+    "directory": "packages/ai-citation-sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/aiacta-org/aiacta/issues"
+  },
+  "keywords": [
+    "aiacta",
+    "ai-attribution",
+    "citation",
+    "citation-webhook",
+    "webhook",
+    "sdk",
+    "attribution",
+    "ai-transparency",
+    "content-attribution",
+    "publisher-rights",
+    "open-standard",
+    "hmac",
+    "signature-verification",
+    "idempotency",
+    "express-middleware",
+    "content-creators",
+    "ai-copyright",
+    "web-standard"
+  ],
+  "main": "./src/node/index.js",
+  "scripts": {
+    "test": "jest"
+  },
+  "peerDependencies": {
+    "express": ">=4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "express": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "express": "^5.2.1",
+    "jest": "^29.0.0",
+    "supertest": "^7.0.0"
+  }
 }
