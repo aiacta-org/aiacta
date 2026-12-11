@@ -1,7 +1,7 @@
 # ai-attribution.txt - Astro site example
 # Served from public/.well-known/ai-attribution.txt (copied to dist/ on build)
 # Spec: https://aiacta.org/spec/v1.0
-# Validate: npx @aiacta-org/ai-attribution-lint ./.well-known/ai-attribution.txt
+# Validate: npx @aiacta-org/ai-attribution-lint ./public/.well-known/ai-attribution.txt
 
 Schema-Version: 1.0
 
