@@ -3,10 +3,15 @@
  *
  * Rules:
  *  - Lines starting with # are comments; blank lines are skipped.
- *  - Field names are case-insensitive (normalised to title-case key names).
+ *  - Field names are case-insensitive (normalised to the spec's capitalisation).
  *  - Multi-value fields (Contact, Allow-Purpose, Disallow-Purpose) accumulate
  *    into arrays; all other fields take the last occurrence.
- *  - Unknown fields are silently ignored for forward-compatibility (§5.6).
+ *  - Unknown fields are kept in the result and otherwise ignored, so consumers stay
+ *    forward compatible (§5.6). The *linter* still reports them (see rules/syntax.js).
+ *
+ * The returned object is a plain field map. Parse diagnostics (line numbers, unknown
+ * fields, duplicates, malformed and empty lines) are attached as a NON-enumerable
+ * `__meta` property, so existing code that treats the result as a map is unaffected.
  */
 'use strict';
 
@@ -42,30 +47,44 @@ const CANONICAL = {
  * Parse raw ai-attribution.txt content into a structured object.
  *
  * @param {string} raw  Raw file content
- * @returns {object}    Parsed key/value map
+ * @returns {object}    Parsed key/value map (with non-enumerable `__meta`)
  */
 function parse(raw) {
   const result = {};
-  for (const line of raw.split('\n')) {
+  const meta = { lines: {}, unknown: [], duplicates: [], malformed: [], empty: [] };
+
+  raw.split('\n').forEach((line, idx) => {
+    const lineNo  = idx + 1;
     const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
+    if (!trimmed || trimmed.startsWith('#')) return;
 
     const colon = trimmed.indexOf(':');
-    if (colon === -1) continue;
+    if (colon <= 0) { meta.malformed.push({ line: lineNo, text: trimmed }); return; }
 
     const rawKey = trimmed.slice(0, colon).trim();
     const value  = trimmed.slice(colon + 1).trim();
-    if (!value) continue;
+    const known  = CANONICAL[rawKey.toLowerCase()];
+    const key    = known || rawKey;
 
-    // Normalise key
-    const key = CANONICAL[rawKey.toLowerCase()] || rawKey;
+    if (!value) { meta.empty.push({ line: lineNo, key }); return; }
+    if (!known) meta.unknown.push({ key: rawKey, line: lineNo });
+
+    (meta.lines[key] = meta.lines[key] || []).push(lineNo);
 
     if (MULTI_VALUE_FIELDS.has(key)) {
       result[key] = result[key] ? [...result[key], value] : [value];
     } else {
       result[key] = value;
     }
+  });
+
+  for (const [key, lines] of Object.entries(meta.lines)) {
+    if (CANONICAL[key.toLowerCase()] && !MULTI_VALUE_FIELDS.has(key) && lines.length > 1) {
+      meta.duplicates.push({ key, lines });
+    }
   }
+
+  Object.defineProperty(result, '__meta', { value: meta, enumerable: false });
   return result;
 }
 
