@@ -30,7 +30,9 @@ The two signature pairs exist because the reference architecture has two hops si
 Releases up to 1.0.15 used `X-AIACTA-*`; the v1.0 whitepaper used `X-AI-Crawl-Purpose`, `X-AI-Crawl-Session`, `X-AIACTA-Signature` and `X-AIACTA-Timestamp`. See [publications/ERRATA.md](../publications/ERRATA.md).
 
 - **Emitters** send only the canonical names.
-- **Receivers** (ai-citation-sdk Node middleware, vwp-gateway, honeypot-verifier) accept the legacy `X-AIACTA-*` name when the canonical one is absent, and log a one-time deprecation warning. If both are present and differ, signature-related requests are rejected with 400.
+- **Receivers** accept the legacy `X-AIACTA-*` name when the canonical one is absent.
+  - ai-citation-sdk (Node middleware) and vwp-gateway log a one-time deprecation warning, and reject a request with 400 if both names are present and differ.
+  - honeypot-verifier falls back silently and prefers the canonical name when both are present.
 - The legacy fallback will be removed in the next major version.
 - The reference-server key headers (`*-Key`) were renamed with no fallback, so that a credential is never accepted from two places. Update any client or deployment that sends `X-AIACTA-API-Key` and the other key headers.
 
