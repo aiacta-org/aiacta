@@ -2,6 +2,7 @@
 
 **Status:** Open Specification v1.0
 **Section:** §3
+**Headers:** names are defined in [docs/headers.md](../headers.md) (`AIACTA-*`, no `X-` prefix).
 
 ## Summary
 

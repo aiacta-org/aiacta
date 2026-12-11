@@ -57,9 +57,9 @@ Gateway starts at **http://localhost:3200**.
 ```
 POST /gateway/dispatch
   Headers required:
-    X-AIACTA-Provider:  openai
-    X-AIACTA-Timestamp: 1711234567
-    X-AIACTA-Signature: sha256=<hex>   (or ed25519=<hex>)
+    AIACTA-Provider:  openai
+    AIACTA-Timestamp: 1711234567
+    AIACTA-Signature: sha256=<hex>   (or ed25519=<hex>)
   Body: CitationEvent JSON
 
   Response 202: { "status": "dispatched" }
@@ -76,12 +76,12 @@ GET /health
 
 **HMAC-SHA256** (standard, symmetric):
 ```
-X-AIACTA-Signature: sha256=<64 hex chars>
+AIACTA-Signature: sha256=<64 hex chars>
 ```
 
 **Ed25519** (asymmetric — provider holds private key):
 ```
-X-AIACTA-Signature: ed25519=<128 hex chars>
+AIACTA-Signature: ed25519=<128 hex chars>
 ```
 
 ---

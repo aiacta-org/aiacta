@@ -17,7 +17,7 @@ app.use(express.json({ limit: '1mb' }));
 
 // ── API versioning middleware ──────────────────────────────────────────────
 app.use((req, res, next) => {
-  res.setHeader('X-AIACTA-Version', '1.0.0');
+  res.setHeader('AIACTA-Version', '1.0.0');
   next();
 });
 

@@ -7,11 +7,17 @@
 'use strict';
 const { verifyWebhookSignature } = require('./signature');
 const { processEvent }           = require('./processor');
+const { readHeader }             = require('./headers');
 
 function createExpressMiddleware({ secret, store, onEvent }) {
   return async (req, res) => {
-    const timestamp = req.headers['x-aiacta-webhook-timestamp'];
-    const sig       = req.headers['x-aiacta-webhook-signature'];
+    const tsHeader  = readHeader(req.headers, 'Webhook-Timestamp');
+    const sigHeader = readHeader(req.headers, 'Webhook-Signature');
+    if (tsHeader.conflict || sigHeader.conflict) {
+      return res.status(400).json({ error: 'Conflicting AIACTA-* and X-AIACTA-* headers' });
+    }
+    const timestamp = tsHeader.value;
+    const sig       = sigHeader.value;
     // Body must be raw Buffer — use express.raw() before this middleware
     try {
       const valid = verifyWebhookSignature(req.body, timestamp, sig, secret);

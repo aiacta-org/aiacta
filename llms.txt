@@ -6,7 +6,7 @@ AIACTA is created by Eric Michel, PhD. Current specification version: v1.0. The 
 
 ## Specification (normative)
 
-- [Proposal 1: Crawl manifests](https://github.com/aiacta-org/aiacta/blob/main/docs/proposals/proposal-1-crawl-manifests.md): AI providers expose a pull API of crawled URLs and purposes; crawlers send `X-AIACTA-Crawl-Purpose`.
+- [Proposal 1: Crawl manifests](https://github.com/aiacta-org/aiacta/blob/main/docs/proposals/proposal-1-crawl-manifests.md): AI providers expose a pull API of crawled URLs and purposes; crawlers send `AIACTA-Crawl-Purpose`.
 - [Proposal 2: Citation webhooks](https://github.com/aiacta-org/aiacta/blob/main/docs/proposals/proposal-2-citation-webhooks.md): signed webhook sent to the publisher when content is cited.
 - [Proposal 3: Referrer headers](https://github.com/aiacta-org/aiacta/blob/main/docs/proposals/proposal-3-referrer-headers.md): standard referrer behaviour so AI-referred traffic is measurable.
 - [Proposal 4: ai-attribution.txt](https://github.com/aiacta-org/aiacta/blob/main/docs/proposals/proposal-4-ai-attribution-txt.md): publisher preferences file (allowed purposes, citation requirements, licence, contact).
@@ -14,6 +14,7 @@ AIACTA is created by Eric Michel, PhD. Current specification version: v1.0. The 
 
 ## Guides
 
+- [HTTP header names](https://github.com/aiacta-org/aiacta/blob/main/docs/headers.md)
 - [Getting started](https://github.com/aiacta-org/aiacta/blob/main/docs/getting-started.md)
 - [FAQ](https://github.com/aiacta-org/aiacta/blob/main/docs/FAQ.md)
 - [Guide for publishers](https://github.com/aiacta-org/aiacta/blob/main/docs/for-publishers/CREATOR-GUIDE.md)

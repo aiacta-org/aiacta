@@ -8,7 +8,7 @@ When an AI system crawls a page, retrieves it to answer a question, and cites it
 
 ## The five proposals
 
-1. Crawl manifests. AI crawlers send an `X-AIACTA-Crawl-Purpose` header (for example training, rag, index) and providers expose a pull API so publishers can see which URLs were crawled, when and for what purpose. Reference client: `@aiacta-org/crawl-manifest-client`.
+1. Crawl manifests. AI crawlers send an `AIACTA-Crawl-Purpose` header (for example training, rag, index) and providers expose a pull API so publishers can see which URLs were crawled, when and for what purpose. Reference client: `@aiacta-org/crawl-manifest-client`.
 2. Citation webhooks. When an AI system cites a publisher's content, the provider emits a citation event. The Verifiable Webhook Protocol (VWP) gateway signs, verifies and routes it as a webhook to the publisher's endpoint. Receiver SDK: `@aiacta-org/ai-citation-sdk` (Node, Python, Go).
 3. Referrer headers. Standard referrer behaviour (for example `Referrer-Policy: origin`) so a destination site can tell that traffic came from an AI platform.
 4. `ai-attribution.txt`. A plain-text file served at `/.well-known/ai-attribution.txt` where a publisher declares allowed and disallowed purposes (`Allow-Purpose`, `Disallow-Purpose`), citation requirements (`Require-Citation`, `Require-Source-Link`), a citation webhook URL, a reward tier, a content licence and contact details. Validate with `npx @aiacta-org/ai-attribution-lint https://yourdomain.com`.
@@ -16,7 +16,7 @@ When an AI system crawls a page, retrieves it to answer a question, and cites it
 
 ## How the pieces fit
 
-An AI crawler sends `X-AIACTA-Crawl-Purpose` and honours the publisher's `ai-attribution.txt`. The provider logs crawls and exposes a crawl manifest API. On inference the provider emits a citation event. The VWP gateway signs and routes it as a webhook to the publisher's endpoint, built with the citation SDK. The AAC server holds the ledger and distributes rewards.
+An AI crawler sends `AIACTA-Crawl-Purpose` and honours the publisher's `ai-attribution.txt`. The provider logs crawls and exposes a crawl manifest API. On inference the provider emits a citation event. The VWP gateway signs and routes it as a webhook to the publisher's endpoint, built with the citation SDK. The AAC server holds the ledger and distributes rewards.
 
 ## Precedence
 
@@ -30,7 +30,7 @@ A `robots.txt` Disallow overrides an `ai-attribution.txt` Allow-Purpose. An `ai-
 ## Compliance tiers for AI providers
 
 - Bronze: referrer headers and `ai-attribution.txt` parsing.
-- Silver: Bronze plus the crawl manifest API and `X-AIACTA-Crawl-Purpose`.
+- Silver: Bronze plus the crawl manifest API and `AIACTA-Crawl-Purpose`.
 - Gold: Silver plus the citation webhook API.
 - Platinum: Gold plus AAC participation and an annual audit.
 
