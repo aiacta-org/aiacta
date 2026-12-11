@@ -40,7 +40,7 @@ const SAMPLE_CITATION_EVENT = {
   event_type: 'citation.generated',
   event_id: 'evt_01TEST000000000000000000',
   idempotency_key: 'idem_01TEST_fixture',
-  timestamp: new Date(Math.floor(Date.now() / 60000) * 60000).toISOString().replace(/\.\d{3}Z$/, ':00Z'), // minute precision §3.2
+  timestamp: new Date(Math.floor(Date.now() / 60000) * 60000).toISOString().slice(0, 16) + ':00Z', // minute precision §3.2
   citation: {
     url: 'https://example.com/articles/how-transformers-work',
     citation_type: 'factual_source',
