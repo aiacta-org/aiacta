@@ -15,7 +15,7 @@ Discuss or claim an item in [Discussions](https://github.com/aiacta-org/aiacta/d
 Based on early-adoption feedback, as described in the [admin guide](./docs/governance/ADMIN-GUIDE.md):
 
 - Clarifications and fixes to the v1.0 proposals found during implementation.
-- More publisher integrations in [`examples/`](./examples/) (existing: Ghost, WordPress, Substack, nginx; wanted: static-site generators and other CMSes).
+- More publisher integrations in [`examples/`](./examples/) (existing: Ghost, WordPress, Substack, nginx, Cloudflare Worker; wanted: static-site generators and other CMSes).
 - A PostgreSQL adapter for `aac-server` (the reference server uses SQLite; the admin guide already recommends PostgreSQL before production).
 
 ## Later: v1.2 and beyond
