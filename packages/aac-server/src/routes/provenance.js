@@ -18,7 +18,7 @@ const router = express.Router();
 
 // Middleware: validate LE/fact-checker API key
 router.use((req, res, next) => {
-  const key = req.headers['x-aiacta-provenance-key'];
+  const key = req.headers['aiacta-provenance-key'];
   if (!key || key !== process.env.PROVENANCE_API_KEY) {
     return res.status(401).json({ error: 'Authorised access only — contact AAC governance body' });
   }

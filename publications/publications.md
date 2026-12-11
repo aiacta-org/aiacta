@@ -11,4 +11,6 @@
 
 ---
 
+## Errata
 
+Corrections to v1.0 (header names, enum casing, numbering) are listed in [ERRATA.md](ERRATA.md).

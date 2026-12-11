@@ -16,10 +16,10 @@ const { app, initDb } = require('../src/index');
 
 /**
  * Attach the API key header to any request that hits a protected route.
- * Header name must match what apiKey.js reads — X-AIACTA-API-Key.
+ * Header name must match what apiKey.js reads — AIACTA-API-Key.
  */
 function withApiKey(req) {
-  return req.set('X-AIACTA-API-Key', process.env.AIACTA_API_KEY);
+  return req.set('AIACTA-API-Key', process.env.AIACTA_API_KEY);
 }
 
 beforeAll(() => { initDb(); });
@@ -191,7 +191,7 @@ describe('Provenance', () => {
 
     const res = await request(app)
       .post('/v1/provenance/query')
-      .set('X-AIACTA-Provenance-Key', process.env.PROVENANCE_API_KEY)
+      .set('AIACTA-Provenance-Key', process.env.PROVENANCE_API_KEY)
       .send({ poi_token: 'poi_lookup_key_001' });
 
     expect(res.status).toBe(200);
@@ -214,7 +214,7 @@ describe('Provenance', () => {
     const encodedUrl = encodeURIComponent('https://test-pub.com/audit-trail');
     const res = await request(app)
       .get(`/v1/provenance/audit-trail/${encodedUrl}`)
-      .set('X-AIACTA-Provenance-Key', process.env.PROVENANCE_API_KEY);
+      .set('AIACTA-Provenance-Key', process.env.PROVENANCE_API_KEY);
 
     expect(res.status).toBe(200);
     expect(res.body.count).toBe(1);

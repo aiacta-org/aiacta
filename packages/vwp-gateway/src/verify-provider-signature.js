@@ -78,9 +78,9 @@ const PROVIDER_ED25519_PUBKEYS = {
  * Verify a provider signature.
  *
  * @param {Buffer|string} rawBody     Raw request body
- * @param {string}        timestamp   X-AIACTA-Timestamp header value (UNIX seconds)
- * @param {string}        sigHeader   X-AIACTA-Signature header: "sha256=<hex>" or "ed25519=<hex>"
- * @param {string}        providerId  X-AIACTA-Provider header value
+ * @param {string}        timestamp   AIACTA-Timestamp header value (UNIX seconds)
+ * @param {string}        sigHeader   AIACTA-Signature header: "sha256=<hex>" or "ed25519=<hex>"
+ * @param {string}        providerId  AIACTA-Provider header value
  * @returns {boolean}
  * @throws {Error} if timestamp is outside tolerance window or algorithm is unknown
  */

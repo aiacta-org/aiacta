@@ -30,7 +30,7 @@ Per-package extras: `aac-server` has `npm start`, `npm run dev` (nodemon), `npm 
 
 ## Architecture
 
-Data flow: an AI crawler sends `X-AIACTA-Crawl-Purpose` and honors the publisher's `.well-known/ai-attribution.txt` → provider logs crawls and exposes a **crawl manifest** pull API → on inference, the provider emits a **citation event** → **vwp-gateway** signs/verifies/routes it as a webhook → the publisher's endpoint (built with **ai-citation-sdk**) receives it → **aac-server** holds the citation ledger, distribution engine, and provenance API.
+Data flow: an AI crawler sends `AIACTA-Crawl-Purpose` and honors the publisher's `.well-known/ai-attribution.txt` → provider logs crawls and exposes a **crawl manifest** pull API → on inference, the provider emits a **citation event** → **vwp-gateway** signs/verifies/routes it as a webhook → the publisher's endpoint (built with **ai-citation-sdk**) receives it → **aac-server** holds the citation ledger, distribution engine, and provenance API.
 
 Packages (`packages/`):
 - `ai-attribution-lint` – CLI + library validating `ai-attribution.txt` (`parser.js`, per-field `rules/`, `runner.js` emitting OK/WARN/ERROR findings, `fetcher.js` for remote files).

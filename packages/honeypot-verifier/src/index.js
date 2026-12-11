@@ -2,7 +2,7 @@
  * Honeypot Verification Node Server (§2.4.1).
  *
  * Maintains a set of "canary" URLs with unique, traceable content.
- * When an AI crawler visits a canary URL claiming X-AIACTA-Crawl-Purpose: rag,
+ * When an AI crawler visits a canary URL claiming AIACTA-Crawl-Purpose: rag,
  * but that unique content later appears in model completions (indicating
  * it was used for training), the system flags the provider for a compliance audit.
  *
@@ -47,8 +47,8 @@ app.get('/canary/:id', (req, res) => {
   const logEntry = {
     canary_id:       req.params.id,
     user_agent:      req.headers['user-agent'],
-    claimed_purpose: req.headers['x-aiacta-crawl-purpose'] || null,
-    claimed_session: req.headers['x-aiacta-crawl-session'] || null,
+    claimed_purpose: (req.headers['aiacta-crawl-purpose'] ?? req.headers['x-aiacta-crawl-purpose']) || null,
+    claimed_session: (req.headers['aiacta-crawl-session'] ?? req.headers['x-aiacta-crawl-session']) || null,
     ip:              req.ip,
     timestamp:       new Date().toISOString(),
   };
@@ -94,7 +94,7 @@ app.post('/canary/probe', (req, res) => {
 });
 
 /** Audit log — for AAC governance review.
- * Protected: requires X-AIACTA-Audit-Key header matching AUDIT_LOG_API_KEY env var.
+ * Protected: requires AIACTA-Audit-Key header matching AUDIT_LOG_API_KEY env var.
  */
 app.get('/canary/audit-log', (req, res) => {
   const auditKey = process.env.AUDIT_LOG_API_KEY;
@@ -102,7 +102,7 @@ app.get('/canary/audit-log', (req, res) => {
     // If no key is configured, deny all access — fail secure
     return res.status(503).json({ error: 'Audit log access not configured. Set AUDIT_LOG_API_KEY.' });
   }
-  const provided = req.headers['x-aiacta-audit-key'];
+  const provided = req.headers['aiacta-audit-key'];
   if (!provided || provided !== auditKey) {
     return res.status(401).json({ error: 'Audit log access restricted to AAC governance team.' });
   }

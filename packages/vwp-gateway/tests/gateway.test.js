@@ -39,8 +39,8 @@ test('POST /gateway/dispatch rejects missing signature', async () => {
   const res = await request(app)
     .post('/gateway/dispatch')
     .set('Content-Type', 'application/json')
-    .set('X-AIACTA-Provider', 'anthropic')
-    .set('X-AIACTA-Timestamp', String(Math.floor(Date.now() / 1000)))
+    .set('AIACTA-Provider', 'anthropic')
+    .set('AIACTA-Timestamp', String(Math.floor(Date.now() / 1000)))
     .send('{"event_type":"citation.generated"}');
   expect([401, 400]).toContain(res.status);
 });
@@ -57,9 +57,9 @@ test('POST /gateway/dispatch holds events when no publisher destination can be r
   const res = await request(app)
     .post('/gateway/dispatch')
     .set('Content-Type', 'application/json')
-    .set('X-AIACTA-Provider', 'anthropic')
-    .set('X-AIACTA-Timestamp', ts)
-    .set('X-AIACTA-Signature', sign(body, ts, TEST_SIGNING_SECRET))
+    .set('AIACTA-Provider', 'anthropic')
+    .set('AIACTA-Timestamp', ts)
+    .set('AIACTA-Signature', sign(body, ts, TEST_SIGNING_SECRET))
     .send(body);
 
   expect(res.status).toBe(202);
@@ -82,9 +82,9 @@ test('POST /gateway/dispatch resolves publisher webhook from AAC server before f
   const res = await request(app)
     .post('/gateway/dispatch')
     .set('Content-Type', 'application/json')
-    .set('X-AIACTA-Provider', 'anthropic')
-    .set('X-AIACTA-Timestamp', ts)
-    .set('X-AIACTA-Signature', sign(body, ts, TEST_SIGNING_SECRET))
+    .set('AIACTA-Provider', 'anthropic')
+    .set('AIACTA-Timestamp', ts)
+    .set('AIACTA-Signature', sign(body, ts, TEST_SIGNING_SECRET))
     .send(body);
 
   expect(res.status).toBe(202);
@@ -99,4 +99,31 @@ test('POST /gateway/dispatch resolves publisher webhook from AAC server before f
     }),
     'anthropic'
   );
+});
+test('POST /gateway/dispatch still accepts legacy X-AIACTA-* provider headers', async () => {
+  axios.get.mockRejectedValue(new Error('not found'));
+  const body = JSON.stringify({ event_type: 'citation.generated', citation: { url: 'https://example.com/a' } });
+  const ts = String(Math.floor(Date.now() / 1000));
+  const res = await request(app)
+    .post('/gateway/dispatch')
+    .set('Content-Type', 'application/json')
+    .set('X-AIACTA-Provider', 'anthropic')
+    .set('X-AIACTA-Timestamp', ts)
+    .set('X-AIACTA-Signature', sign(body, ts, TEST_SIGNING_SECRET))
+    .send(body);
+  expect(res.status).toBe(202);
+});
+
+test('POST /gateway/dispatch rejects conflicting AIACTA-* and X-AIACTA-* headers', async () => {
+  const body = '{"event_type":"citation.generated"}';
+  const ts = String(Math.floor(Date.now() / 1000));
+  const res = await request(app)
+    .post('/gateway/dispatch')
+    .set('Content-Type', 'application/json')
+    .set('AIACTA-Provider', 'anthropic')
+    .set('X-AIACTA-Provider', 'openai')
+    .set('AIACTA-Timestamp', ts)
+    .set('AIACTA-Signature', sign(body, ts, TEST_SIGNING_SECRET))
+    .send(body);
+  expect(res.status).toBe(400);
 });

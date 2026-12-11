@@ -2,6 +2,7 @@
 
 **Status:** Open Specification v1.0
 **Section:** §2
+**Headers:** names are defined in [docs/headers.md](../headers.md) (`AIACTA-*`, no `X-` prefix).
 
 ## Summary
 
@@ -28,8 +29,8 @@ Rate limits: 60 requests/hour per domain, max 90-day range per request.
 At crawl time the bot sends:
 
 ```
-X-AIACTA-Crawl-Purpose: rag
-X-AIACTA-Crawl-Session: <uuid>
+AIACTA-Crawl-Purpose: rag
+AIACTA-Crawl-Session: <uuid>
 ```
 
 Allowed values: `training`, `rag`, `index`, `quality-eval`
