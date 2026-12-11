@@ -41,6 +41,40 @@ async function captureLogs(fn) {
   }
 }
 
+/** Stub globalThis.fetch and restore afterwards. */
+function stubGlobalFetch(init) {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (request) => new Response(init.body, {
+    status: init.status,
+    headers: init.headers,
+  });
+  return () => { globalThis.fetch = original; };
+}
+
+/** Test: passes ordinary requests through to origin with Link header appended. */
+test('passes ordinary requests through to origin with Link header appended', async () => {
+  const restoreFetch = stubGlobalFetch({
+    body: '<html>',
+    status: 200,
+    headers: { 'Link': '</style.css>; rel=preload' },
+  });
+  try {
+    const response = await worker.fetch(
+      new Request('https://example.com/some/page'),
+      makeEnv(SAMPLE)
+    );
+
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), '<html>');
+    const linkHeader = response.headers.get('Link');
+    assert.ok(linkHeader.includes('</style.css>; rel=preload'));
+    assert.ok(linkHeader.includes(DISCOVERY_LINK));
+  } finally {
+    restoreFetch();
+  }
+});
+
+/** Test: serves ai-attribution.txt from KV at /.well-known/ */
 test('serves ai-attribution.txt from KV at /.well-known/', async () => {
   const request = new Request('https://example.com/.well-known/ai-attribution.txt');
   const response = await worker.fetch(request, makeEnv(SAMPLE));
@@ -52,6 +86,7 @@ test('serves ai-attribution.txt from KV at /.well-known/', async () => {
   assert.equal(response.headers.get('Link'), DISCOVERY_LINK);
 });
 
+/** Test: serves the documented /ai-attribution.txt fallback path */
 test('serves the documented /ai-attribution.txt fallback path', async () => {
   const response = await worker.fetch(
     new Request('https://example.com/ai-attribution.txt'),
@@ -63,6 +98,7 @@ test('serves the documented /ai-attribution.txt fallback path', async () => {
   assert.equal(response.headers.get('Link'), DISCOVERY_LINK);
 });
 
+/** Test: both attribution paths are covered (Proposal 4 §5) */
 test('both attribution paths are covered (Proposal 4 §5)', () => {
   assert.deepEqual(ATTRIBUTION_PATHS, [
     '/.well-known/ai-attribution.txt',
@@ -70,6 +106,7 @@ test('both attribution paths are covered (Proposal 4 §5)', () => {
   ]);
 });
 
+/** Test: returns 404 when the KV key is missing */
 test('returns 404 when the KV key is missing', async () => {
   const response = await worker.fetch(
     new Request('https://example.com/.well-known/ai-attribution.txt'),
@@ -80,16 +117,26 @@ test('returns 404 when the KV key is missing', async () => {
   assert.equal(response.headers.get('Link'), DISCOVERY_LINK);
 });
 
-test('returns 404 for unknown paths but keeps the Link header', async () => {
-  const response = await worker.fetch(
-    new Request('https://example.com/some/page'),
-    makeEnv(SAMPLE)
-  );
+/** Test: does not log ordinary requests without AIACTA headers */
+test('does not log ordinary requests without AIACTA headers', async () => {
+  const restoreFetch = stubGlobalFetch({
+    body: '<html>',
+    status: 200,
+    headers: {},
+  });
+  try {
+    const { result, lines } = await captureLogs(() =>
+      worker.fetch(new Request('https://example.com/'), makeEnv(SAMPLE))
+    );
 
-  assert.equal(response.status, 404);
-  assert.equal(response.headers.get('Link'), DISCOVERY_LINK);
+    assert.equal(result.status, 200);
+    assert.equal(lines.length, 0);
+  } finally {
+    restoreFetch();
+  }
 });
 
+/** Test: logs purpose, session and user agent on AI crawl requests */
 test('logs purpose, session and user agent on AI crawl requests', async () => {
   const request = new Request('https://example.com/.well-known/ai-attribution.txt', {
     headers: {
@@ -114,50 +161,61 @@ test('logs purpose, session and user agent on AI crawl requests', async () => {
   assert.ok(entry.time);
 });
 
+/** Test: falls back to legacy X-AIACTA-* names (docs/headers.md) */
 test('falls back to legacy X-AIACTA-* names (docs/headers.md)', async () => {
-  const request = new Request('https://example.com/', {
-    headers: {
-      'X-AIACTA-Crawl-Purpose': 'index',
-      'X-AIACTA-Crawl-Session': '9e8d7c6b-5a4f-4e3d-9c8b-7a6f5e4d3c2b',
-      'User-Agent':             'ClaudeBot/1.0',
-    },
+  const restoreFetch = stubGlobalFetch({
+    body: '<html>',
+    status: 200,
+    headers: {},
   });
+  try {
+    const request = new Request('https://example.com/', {
+      headers: {
+        'X-AIACTA-Crawl-Purpose': 'index',
+        'X-AIACTA-Crawl-Session': '9e8d7c6b-5a4f-4e3d-9c8b-7a6f5e4d3c2b',
+        'User-Agent':             'ClaudeBot/1.0',
+      },
+    });
 
-  const { lines } = await captureLogs(() =>
-    worker.fetch(request, makeEnv(SAMPLE))
-  );
+    const { lines } = await captureLogs(() =>
+      worker.fetch(request, makeEnv(SAMPLE))
+    );
 
-  assert.equal(lines.length, 1);
-  const entry = JSON.parse(lines[0]);
-  assert.equal(entry.purpose, 'index');
-  assert.equal(entry.session, '9e8d7c6b-5a4f-4e3d-9c8b-7a6f5e4d3c2b');
-  assert.equal(entry.user_agent, 'ClaudeBot/1.0');
+    assert.equal(lines.length, 1);
+    const entry = JSON.parse(lines[0]);
+    assert.equal(entry.purpose, 'index');
+    assert.equal(entry.session, '9e8d7c6b-5a4f-4e3d-9c8b-7a6f5e4d3c2b');
+    assert.equal(entry.user_agent, 'ClaudeBot/1.0');
+  } finally {
+    restoreFetch();
+  }
 });
 
+/** Test: prefers canonical names when both names are present */
 test('prefers canonical names when both names are present', async () => {
-  const request = new Request('https://example.com/', {
-    headers: {
-      'AIACTA-Crawl-Purpose': 'rag',
-      'X-AIACTA-Crawl-Purpose': 'training',
-      'AIACTA-Crawl-Session': '11111111-2222-4333-8444-555555555555',
-      'User-Agent': 'GPTBot/1.0',
-    },
+  const restoreFetch = stubGlobalFetch({
+    body: '<html>',
+    status: 200,
+    headers: {},
   });
+  try {
+    const request = new Request('https://example.com/', {
+      headers: {
+        'AIACTA-Crawl-Purpose': 'rag',
+        'X-AIACTA-Crawl-Purpose': 'training',
+        'AIACTA-Crawl-Session': '11111111-2222-4333-8444-555555555555',
+        'User-Agent': 'GPTBot/1.0',
+      },
+    });
 
-  const { lines } = await captureLogs(() =>
-    worker.fetch(request, makeEnv(SAMPLE))
-  );
+    const { lines } = await captureLogs(() =>
+      worker.fetch(request, makeEnv(SAMPLE))
+    );
 
-  const entry = JSON.parse(lines[0]);
-  assert.equal(entry.purpose, 'rag');
-  assert.equal(entry.session, '11111111-2222-4333-8444-555555555555');
-});
-
-test('does not log ordinary requests without AIACTA headers', async () => {
-  const { result, lines } = await captureLogs(() =>
-    worker.fetch(new Request('https://example.com/'), makeEnv(SAMPLE))
-  );
-
-  assert.equal(result.status, 404);
-  assert.equal(lines.length, 0);
+    const entry = JSON.parse(lines[0]);
+    assert.equal(entry.purpose, 'rag');
+    assert.equal(entry.session, '11111111-2222-4333-8444-555555555555');
+  } finally {
+    restoreFetch();
+  }
 });

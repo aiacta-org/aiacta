@@ -13,8 +13,8 @@ names, legacy `X-AIACTA-*` fallback), §2.4 (crawl purpose/session).
 | Behaviour | Detail |
 |---|---|
 | Serve the file | `GET /.well-known/ai-attribution.txt` and the `/ai-attribution.txt` fallback are read from KV (`ai-attribution.txt` key), `text/plain; charset=utf-8`, `Cache-Control: public, max-age=86400` (§5.2) |
-| Discovery header | Every response carries `Link: </.well-known/ai-attribution.txt>; rel="ai-attribution"` (same `rel` as `examples/html-meta-tag.html`) |
-| Crawl logging | Requests carrying `AIACTA-Crawl-Purpose` / `AIACTA-Crawl-Session` are logged as one JSON line with method, path and user agent. Legacy `X-AIACTA-*` names are accepted as fallback; the canonical name wins when both are present (`docs/headers.md`) |
+| Discovery header | Every response carries `Link: </.well-known/ai-attribution.txt>; rel="ai-attribution"` (same `rel` as `examples/html-meta-tag.html`). All other requests are proxied unchanged to the origin with the Link header appended. |
+| Crawl logging | Requests carrying `AIACTA-Crawl-Purpose` / `AIACTA-Crawl-Session` are logged as one JSON line with method, path and user agent. Legacy `X-AIACTA-*` names are accepted as fallback; the canonical name wins when both are present (`docs/headers.md`). Ordinary requests are proxied to the origin and logged if they carry AIACTA headers. |
 
 ## Files
 
@@ -43,8 +43,10 @@ npx wrangler deploy
 ```
 
 Then either attach a route for your domain (`yourdomain.com/*`) in the
-Cloudflare dashboard, or proxy specific paths such as
-`yourdomain.com/.well-known/*` to the Worker. Validate the result:
+Cloudflare dashboard. Because the Worker now proxies all non-attribution
+traffic through to the origin, this route is safe — no pages become 404.
+Alternatively, a `/.well-known/*`-only route limits logging and the Link
+header to that path alone.
 
 ```bash
 npx @aiacta-org/ai-attribution-lint https://yourdomain.com --json
@@ -61,9 +63,9 @@ npm test
 ```
 
 The suite covers: serving from KV at both paths, the `Link` header on 200 and
-404 responses, missing-KV handling, crawl logging (canonical names, legacy
-`X-AIACTA-*` fallback, canonical preferred when both present), and silence for
-ordinary requests.
+origin responses, missing-KV handling, crawl logging (canonical names, legacy
+`X-AIACTA-*` fallback, canonical preferred when both present), and origin
+passthrough for ordinary requests.
 
 ## Log output
 

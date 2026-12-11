@@ -88,12 +88,10 @@ export default {
       return handleAttributionTxt(env);
     }
 
-    return new Response('Not found\n', {
-      status:  404,
-      headers: {
-        'Content-Type': 'text/plain; charset=utf-8',
-        'Link':         DISCOVERY_LINK,
-      },
-    });
+    // Proxy to origin and add discovery Link header
+    const originResponse = await fetch(request);
+    const response = new Response(originResponse.body, originResponse);
+    response.headers.append('Link', DISCOVERY_LINK);
+    return response;
   },
 };
