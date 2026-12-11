@@ -56,10 +56,11 @@ The v1.0 whitepaper (2026-03-24) is immutable. This file records every decision 
 
 ---
 
-## Open: need a maintainer decision
+## Maintainer decisions (decided and still open)
 
 ### D-010 Ed25519: required, optional or later
-- **Status:** Open, #207 (recommendation: HMAC required, Ed25519 optional).
+- **Status:** Decided 2026-12 (maintainer accepted the recommendation), #207.
+- **Outcome:** HMAC-SHA256 is required; Ed25519 is optional. Receivers MUST verify HMAC-SHA256 and SHOULD verify Ed25519. SDKs stay HMAC-only in v1.x; the gateway may load Ed25519 keys when configured.
 - **Paper sections:** §3.4A ("HMAC-SHA256 or Ed25519").
 - **Facts:** all three SDKs verify HMAC only; the gateway has no key loading for Ed25519.
 - **Paper change (if recommended):** "receivers MUST verify HMAC-SHA256 and SHOULD verify Ed25519".
@@ -71,19 +72,22 @@ The v1.0 whitepaper (2026-03-24) is immutable. This file records every decision 
 - **Recommendation:** each delivery attempt is signed with a fresh timestamp. **Paper change:** add one sentence to §3.5.
 
 ### D-012 `content_hash` normalization
-- **Status:** Open, #209.
+- **Status:** Decided 2026-12 (maintainer accepted the recommendation), #209.
+- **Outcome:** Normalize with Unicode NFC, then collapse ASCII whitespace (space, \t, \n, \r, \f, \v) to one space and trim; hash body text only (no `<head>`), after decoding HTML entities. Publish shared test vectors (#215). The paper text must state this rule exactly.
 - **Paper sections:** §2.3 (`content_hash`), §3.4B (Proof-of-Inference).
 - **Problem:** "UTF-8 normalized, whitespace collapsed" is underspecified; Node and Python differ on U+001C, U+FEFF, U+0085.
 - **Recommendation:** NFC, then collapse ASCII whitespace only, body text only. **Paper change:** write the rule precisely and publish test vectors.
 
 ### D-013 Proposal 3: origin only or path in `Referer`
-- **Status:** Open, #210.
+- **Status:** Decided 2026-12 (maintainer accepted the recommendation), #210.
+- **Outcome:** Specify the `Referer` as origin only. The surface (chat, search, assistant) is learned from the opt-in UTM parameters (§4.3), not from the path.
 - **Paper sections:** §4.2 (examples with paths), §4.4 (policy value).
 - **Problem:** `Referrer-Policy: origin` cannot send `https://claude.ai/chat`.
 - **Recommendation:** specify origin only, with the surface available through the opt-in UTM parameters (§4.3).
 
 ### D-014 Reward formula details
-- **Status:** Open, #195.
+- **Status:** Decided 2026-12 (maintainer accepted the recommendation), #195.
+- **Outcome:** License keys in the spec are SPDX IDs with a documented alias table (CC-BY -> CC-BY-4.0). An unknown license is held, not paid at 1.0. Content age is the publisher-declared publication date (new optional field); the freshness bonus is dropped when it is absent. Weights not in the paper (NC 0.6, MIT 0.3, technology 1.5) are removed from the reference server or added to the paper.
 - **Paper sections:** §7.5.
 - **Points:** license keys should be SPDX IDs with an alias table; unknown license is held, not paid at 1.0; "content age" needs a defined publication-date field; remove or document extra weights in the reference server (NC 0.6, MIT 0.3, technology 1.5). Related correctness bugs: #192, #193, #194.
 
@@ -94,17 +98,20 @@ The v1.0 whitepaper (2026-03-24) is immutable. This file records every decision 
 - **Paper change:** state which clock applies to which data.
 
 ### D-016 Compliance tier mapping
-- **Status:** Open, #211.
+- **Status:** Decided 2026-12 (maintainer accepted the recommendation), #211.
+- **Outcome:** Tiers are defined by name and content as in `docs/compliance-tiers.md` (Bronze = referrer + ai-attribution.txt parsing; Silver = Bronze + manifest + `AIACTA-Crawl-Purpose`; Gold = Silver + citation webhook or pull API; Platinum = Gold + AAC). The paper's table text is fixed; body numbering stays.
 - **Paper sections:** §8.4, §14.
 - **Recommendation:** define tiers by name and content, as in `docs/compliance-tiers.md`: Bronze = referrer + ai-attribution.txt parsing; Silver = Bronze + manifest + `AIACTA-Crawl-Purpose`; Gold = Silver + citation webhook or pull API; Platinum = Gold + AAC.
 
 ### D-017 Webhook same-domain rule (§6.3)
-- **Status:** Open, #231 (recommendation: MUST, with a verified delegation record for hosted receivers).
+- **Status:** Decided 2026-12 (maintainer accepted the recommendation), #231.
+- **Outcome:** MUST: the webhook endpoint is on the publisher's registered domain or a verified subdomain, or a verified delegation record (DNS TXT) authorizes a hosted receiver. The linter should treat a cross-domain endpoint without delegation as an error once the delegation record format is specified.
 - **Paper sections:** §6.3, §5.4 (`Citation-Webhook`).
 - **Facts:** the linter only warns on a cross-domain endpoint; the schema says "must".
 
 ### D-018 Scope and version of the next paper
-- **Status:** Open, #232 (recommendation: v1.1 with backwards-compatible additions, after D-010 to D-017).
+- **Status:** Decided 2026-12 (maintainer accepted the recommendation), #232.
+- **Outcome:** Publish v1.1 with backwards-compatible additions, after the decisions in this log. Errata-only (v1.0.1) is not enough.
 
 ### D-019 Normative text vs reference implementation status
 - **Status:** Open, raise under #232.
@@ -241,6 +248,62 @@ The reference validator was reviewed against §5 and §5.7 and brought up to ind
 
 ---
 
+## Decisions from the proposal-by-proposal review
+
+All ten were made on 2026-12 by the maintainer accepting the recommendation on the issue. Each issue has the options that were considered.
+
+### D-050 Anti-fraud semantics (§3.4C/D)
+- **Status:** Decided, #257.
+- **Outcome:** amend the paper to what exists: anomaly against a domain's own baseline (no traffic ratio, no niche grouping). Collusion/ring detection stays "planned". Normalize hostnames to the registered domain before counting; align the gateway and server windows (#224).
+- **Paper change:** rewrite §3.4C; mark §3.4D as planned.
+
+### D-051 Publisher identity proof (§3.4C)
+- **Status:** Decided, #258.
+- **Outcome:** verified domain control (DNS TXT, already built) is the baseline; a DID is optional; EV certificates are dropped (browsers removed EV indicators).
+- **Paper change:** replace "DID or EV certificate" with "verified domain control, optionally a DID".
+
+### D-052 Payout and holds (§7.6 step 4, §3.4C)
+- **Status:** Decided, #259.
+- **Outcome:** the reference server computes and exports distributions (CSV/JSON); payment execution is out of scope and handled by the AAC operator. Hold rules apply only to unverified or unregistered domains.
+- **Paper change:** state that payment execution is outside the reference implementation.
+
+### D-053 Query intent taxonomy (§7.5)
+- **Status:** Decided, #260.
+- **Outcome:** keep `query_category_l1/l2` as an informational topic taxonomy; add a separate enum `query_intent` = commercial | informational | navigation that drives the weight. Unknown intent is stored as `unknown`, weighted 1.0 and flagged.
+- **Paper change:** §3.2 example and §7.5 name the field.
+
+### D-054 Provenance API and Proof-of-Inference token (§9.5.1)
+- **Status:** Decided, #261.
+- **Outcome:** the PoI token is the §3.4B content hash plus the event id, stored with the event and queried by hash. Access is per agency (own credentials) and every query is logged.
+- **Paper change:** define the token and the access/audit model in §9.5.1. Depends on D-012.
+
+### D-055 What "verified" means for compliance tiers (§8.4)
+- **Status:** Decided, #262.
+- **Outcome:** two statuses: self-declared and verified. Verified means passed by a published conformance tool (#236) or an auditor; the tool checks only what is externally observable (Bronze, Silver, and Gold through a test webhook).
+- **Paper change:** state which tiers are machine-verifiable.
+
+### D-056 Referer values for AI platforms (§4.2)
+- **Status:** Decided, #263.
+- **Outcome:** no closed list in the spec. The value is the platform's current primary origin; a versioned registry file (`shared/referrers.json`) is the source for the middleware; former domains are accepted aliases.
+- **Paper change:** examples become illustrative.
+
+### D-057 Authority of `Reward-Tier` and onboarding preconditions (§6.3, §7.6)
+- **Status:** Decided, #264.
+- **Outcome:** the `ai-attribution.txt` file is authoritative; the server reads it at verification and periodically. A file that passes the linter without errors is a precondition for enrollment.
+- **Paper change:** §7.6 onboarding lists the file check.
+
+### D-058 UTM semantics (§4.3, §5.3)
+- **Status:** Decided, #265.
+- **Outcome:** the provider chooses `utm_medium` and `utm_campaign` per link, validated against the enums; `utm_source` stays the provider key; `Preferred-UTM-Source` is sent as `utm_content` (or dropped from the spec if that proves unworkable in the implementation PR).
+- **Paper change:** define the API-level choice and the meaning of `Preferred-UTM-Source`.
+
+### D-059 Honeypot provider attribution (§2.4.1)
+- **Status:** Decided, #266.
+- **Outcome:** attribute by crawler User-Agent plus published IP ranges from the crawl log now; require signed crawler identity when the RFC 9421 work (discussion #248) settles.
+- **Paper change:** §2.4.1 says how a violation is tied to a provider.
+
+---
+
 ## Checklist for the next paper version
 Tick when the paper text matches the decision.
 
@@ -265,3 +328,8 @@ Tick when the paper text matches the decision.
 - [ ] §5.2: well-known location authoritative, deprecate the root fallback, add file requirements (D-036, D-038)
 - [ ] §5.3, §5.4: contact URIs and a grammar for every field (D-037, D-041)
 - [ ] §5.5: RFC 9309 matching rules for robots.txt precedence (D-040)
+- [ ] §3.4C/D, §3.4: anti-fraud wording, domain-control identity (D-050, D-051)
+- [ ] §7.5, §7.6, §3.2: `query_intent`, payout scope, onboarding file check (D-053, D-052, D-057)
+- [ ] §9.5.1, §8.4: PoI token and verified-tier statuses (D-054, D-055)
+- [ ] §4.2, §4.3, §5.3: referrer registry, UTM semantics (D-056, D-058)
+- [ ] §2.4.1: honeypot attribution (D-059)
