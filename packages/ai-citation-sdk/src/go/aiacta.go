@@ -8,6 +8,7 @@
 package aiacta
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -121,11 +122,23 @@ func ProcessEvent(events []CitationEvent, store IdempotencyStore, handler EventH
 // WithRetry executes fn up to len(RetryDelaysSeconds) times using the
 // AIACTA delivery retry schedule (§3.5). Returns an error if all attempts fail.
 func WithRetry(fn func() error) error {
+	return WithRetryContext(context.Background(), func(context.Context) error { return fn() })
+}
+
+// WithRetryContext executes fn up to len(RetryDelaysSeconds) times using the
+// AIACTA delivery retry schedule (§3.5), respecting context cancellation.
+func WithRetryContext(ctx context.Context, fn func(context.Context) error) error {
 	for attempt, delay := range RetryDelaysSeconds {
 		if delay > 0 {
-			time.Sleep(time.Duration(delay) * time.Second)
+			timer := time.NewTimer(time.Duration(delay) * time.Second)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return ctx.Err()
+			case <-timer.C:
+			}
 		}
-		if err := fn(); err == nil {
+		if err := fn(ctx); err == nil {
 			return nil
 		} else if attempt == len(RetryDelaysSeconds)-1 {
 			return fmt.Errorf("dead-lettered after %d attempts: %w", len(RetryDelaysSeconds), err)

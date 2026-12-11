@@ -20,7 +20,7 @@ async function withRetry(fn) {
       return await fn();
     } catch (err) {
       if (attempt === RETRY_DELAYS_SECONDS.length - 1) {
-        throw new Error(`Dead-lettered after ${RETRY_DELAYS_SECONDS.length} attempts: ${err.message}`);
+        throw new Error(`Dead-lettered after ${RETRY_DELAYS_SECONDS.length} attempts: ${err.message}`, { cause: err });
       }
     }
   }
