@@ -1,6 +1,6 @@
 {
   "name": "attribution-test-harness",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "description": "Docker sandbox for testing all AIACTA Proposals 1–4 against a simulated publisher ecosystem (§12.1)",
   "author": "Eric Michel",
   "license": "Apache-2.0",
