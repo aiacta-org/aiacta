@@ -1,44 +1,70 @@
 # AIACTA: AI Architecture for Content Transparency and Attribution
 
-> **Open Specification · Apache 2.0** · Founding Author: Eric Michel, PhD · Contact: contact@aiacta.org
+> **Open standard for AI content attribution.** Crawl manifests, signed citation webhooks, referrer headers and an `ai-attribution.txt` file, so publishers can see, verify and be credited for how AI systems use their content.
 
-> **Current AIACTA Version: v1.0**
+**Open Specification · Apache 2.0** · Founding Author: Eric Michel, PhD · Contact: contact@aiacta.org · Current version: **v1.0**
 
 [![CI](https://github.com/aiacta-org/aiacta/actions/workflows/ci.yml/badge.svg)](https://github.com/aiacta-org/aiacta/actions)
+[![npm](https://img.shields.io/npm/v/@aiacta-org/ai-attribution-lint.svg?label=ai-attribution-lint)](https://www.npmjs.com/package/@aiacta-org/ai-attribution-lint)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](./LICENSE)
 [![Spec Version](https://img.shields.io/badge/spec-AIACTA%2F1.0-orange.svg)](./docs/proposals/)
+[![Discussions](https://img.shields.io/badge/discussions-join-blue.svg)](https://github.com/aiacta-org/aiacta/discussions)
 [![Contributions Welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg)](./CONTRIBUTING.md)
-
----
-## The Open Specification Standard for Global AI Content Transparency and Attribution
-
-**Welcome to The AI Architecture for Content Transparency and Attribution (AIACTA) Framework**  
-
-AIACTA™ is an open, decentralised technical standard that bridges the gap between
-AI inference engines and original content creators through **verifiable origin
-recognition** and **automated attribution**. It is the Open Standard that makes content used by AI systems traceable, attributable, and economically accountable.
 
 ---
 
 ## Why this matters
 
-AI systems use web content without standardized attribution.
+AI systems use web content without standardized attribution. A publisher whose article is crawled, retrieved and cited by an AI assistant today usually gets no notification, no verifiable record and no credit.
 
-AIACTA™ introduces a simple, interoperable way to:
+AIACTA is a set of interoperable, engineering-level mechanisms, built on standard web infrastructure, that let you:
 
-- Identify and declare content origin and ownership
-- Provide attribution metadata to enable fair AI attribution
-- Enable AI usage tracking and analytics signals.
+- Declare content origin, usage preferences and attribution requirements (`ai-attribution.txt`)
+- See which of your pages AI providers crawled, when and for what purpose (crawl manifests)
+- Receive a signed notification each time your content is cited (citation webhooks)
+- Measure AI-referred traffic (referrer headers)
+- Support fair, proportional rewards (the AAC framework)
 
-This document is released for public comment and industry distribution.
+## Try it in 30 seconds
+
+Validate any site's `ai-attribution.txt` (or a local file) with the linter:
+
+```bash
+npx @aiacta-org/ai-attribution-lint https://aiacta.org
+```
+
+```text
+ai-attribution.txt validator v1.0.15
+
+Schema-Version: 1.0 ... OK
+Contact: contact@aiacta.org ... OK (valid email)
+Allow-Purpose: rag ... OK (real-time retrieval-augmented generation)
+Allow-Purpose: index ... OK (general search indexing)
+Content-License: Apache-2.0 ... OK (valid SPDX identifier)
+Reward-Tier: none ... OK (opted out of AAC distributions)
+
+Result: no warnings, no errors ✓
+```
+
+(Output shortened. Run it yourself for every field.)
+
+## Who is this for?
+
+| You are... | Start here |
+|---|---|
+| **A publisher or site owner** | [Getting started](./docs/getting-started.md) · [Creator guide](./docs/for-publishers/CREATOR-GUIDE.md) · [Publisher quick start](#for-publishers) |
+| **An AI provider or crawler operator** | [Implementation guide](./docs/for-ai-providers/IMPLEMENTATION-GUIDE.md) · [Compliance tiers](./docs/compliance-tiers.md) · [Provider quick start](#for-ai-providers) |
+| **A developer or contributor** | [CONTRIBUTING.md](./CONTRIBUTING.md) · [good first issues](https://github.com/aiacta-org/aiacta/labels/good%20first%20issue) · [Developer quick start](#for-developers--contributors) |
+
+New to the project? See the [FAQ](./docs/FAQ.md).
 
 ---
 
 ## The AIACTA Specification
 
 This monorepo contains the complete reference implementation of all five proposals
-from the [AIACTA v1.0 whitepaper](./publications/AIACTA_FrameworkV1_0_EricMichel_2026March24.pdf):
-
+from the [AIACTA v1.0 whitepaper](./publications/AIACTA_FrameworkV1_0_EricMichel_2026March24.pdf).
+The normative text lives in [`docs/proposals/`](./docs/proposals/).
 
 | # | Proposal | Implementation Cost |
 |---|----------|---------------------|
@@ -86,6 +112,7 @@ from the [AIACTA v1.0 whitepaper](./publications/AIACTA_FrameworkV1_0_EricMichel
                                     └─────────────────────────────┘
 ```
 
+
 ---
 
 ## Packages
@@ -111,7 +138,7 @@ from the [AIACTA v1.0 whitepaper](./publications/AIACTA_FrameworkV1_0_EricMichel
 **Step 1 — Create your `ai-attribution.txt`**
 
 ```bash
-# Minimal valid file
+# Minimal valid file (served from https://yourdomain.com/.well-known/ai-attribution.txt)
 cat > .well-known/ai-attribution.txt << 'EOF'
 Schema-Version: 1.0
 Contact: licensing@yourdomain.com
@@ -138,12 +165,12 @@ npx @aiacta-org/ai-attribution-lint ./path/to/ai-attribution.txt --strict
 **Step 3 — Receive citation webhooks**
 
 ```bash
-npm install ai-citation-sdk
+npm install @aiacta-org/ai-citation-sdk
 ```
 
 ```js
 const express = require('express');
-const { createExpressMiddleware } = require('ai-citation-sdk');
+const { createExpressMiddleware } = require('@aiacta-org/ai-citation-sdk');
 
 const app = express();
 app.use(express.raw({ type: 'application/json' })); // raw body required for HMAC
@@ -163,7 +190,7 @@ app.post('/webhooks/ai-citations',
 **Step 4 — Query crawl history**
 
 ```js
-const { CrawlManifestClient } = require('crawl-manifest-client');
+const { CrawlManifestClient } = require('@aiacta-org/crawl-manifest-client');
 
 const client = new CrawlManifestClient({
   provider: 'anthropic',
@@ -190,7 +217,7 @@ implementation requirements. The fastest path to Tier Bronze:
 2. Fetch and parse `/.well-known/ai-attribution.txt` at crawl time.
 3. Send `X-AIACTA-Crawl-Purpose` and `X-AIACTA-Crawl-Session` headers with every crawl.
 
-To test your implementation end-to-end before deploying:
+To test your implementation end-to-end before deploying (requires Docker):
 
 ```bash
 cd packages/attribution-test-harness
@@ -205,7 +232,7 @@ npm run test:e2e      # runs all 4 proposal scenarios
 ```bash
 git clone https://github.com/aiacta-org/aiacta.git
 cd aiacta
-npm install           # installs all workspace packages
+npm ci                # installs all workspace packages
 npm test              # runs all test suites
 
 # Run the AAC server locally
@@ -214,9 +241,13 @@ cp .env.example .env  # fill in values
 npm start             # listens on :3100
 ```
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for the contribution guide.
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for the contribution guide (it starts with
+a 5-minute quick start). Browse [good first issues](https://github.com/aiacta-org/aiacta/labels/good%20first%20issue)
+or [help wanted](https://github.com/aiacta-org/aiacta/labels/help%20wanted).
 High-priority areas: **Go SDK**, **CMS plugins**, **PostgreSQL adapter**,
 **ML query classifier**.
+
+> **Using Claude Code?** Please install the `better-oss` plugin and run `/better-oss:init` before you contribute. Its checks (including `/better-oss:ship-gate`, which runs the repo's tests and reviews your PR description against the issue) help you send higher-quality pull requests. It is optional, and AI-assisted PRs should say how AI was used.
 
 ---
 
@@ -236,32 +267,34 @@ Full requirements: [docs/compliance-tiers.md](./docs/compliance-tiers.md)
 ## Community & Governance
 
 - 📧 Contact the Author: contact@aiacta.org
+- ❓ Questions: [Discussions](https://github.com/aiacta-org/aiacta/discussions) · [SUPPORT.md](./SUPPORT.md)
 - 🐛 Issues: [github.com/aiacta-org/aiacta/issues](https://github.com/aiacta-org/aiacta/issues)
-- 💬 Discussions: [github.com/aiacta-org/aiacta/discussions](https://github.com/aiacta-org/aiacta/discussions)
-- 🔒 Security: security@aiacta.org (see [SECURITY.md](https://github.com/aiacta-org/aiacta/SECURITY.md))
-- 📋 Governance: [docs/governance/aac-governance.md](https://github.com/aiacta-org/aiacta/docs/governance/aac-governance.md)
+- 🔒 Security: security@aiacta.org (see [SECURITY.md](./SECURITY.md))
+- 📋 Governance: [docs/governance/aac-governance.md](./docs/governance/aac-governance.md)
+- 🗺️ Roadmap: [ROADMAP.md](./ROADMAP.md)
 
 The AIACTA Foundation is being formed as a neutral non-profit to govern
 the specification, certification, and AAC distributions. 
 
 Founding Partners, Sponsors, and Board member advisors are welcome and encouraged at: [foundation@aiacta.org]
 
-## 🤝 Join the Global Standard
-We are seeking a "Founding Class" of contributors to refine V2.0 Reference Implementation.
+## Join the Global Standard
 
-1. **Star this [AIACTA](https://github.com/aiacta-org/aiacta) Repo** to show support for AI transparency. 
-2. **Review the Specs:** Open an Issue to discuss architectural improvements or edge cases. 
-3. **Become a Partner:** If you represent an AI Lab or a Major Publisher, contact the Founder for early-access pilot programs.
+We are seeking a "Founding Class" of contributors to refine the V2.0 Reference Implementation.
+
+1. **Star this [AIACTA](https://github.com/aiacta-org/aiacta) repo** to show support for AI transparency.
+2. **Review the specs:** open an issue or start a discussion about architectural improvements or edge cases.
+3. **Contribute:** pick a [good first issue](https://github.com/aiacta-org/aiacta/labels/good%20first%20issue) and follow [CONTRIBUTING.md](./CONTRIBUTING.md).
+4. **Become a partner:** if you represent an AI lab or a major publisher, contact the Founder for early-access pilot programs.
 
 > "We are not just building a protocol; we are designing the incentives that will allow human brilliance to scale alongside its greatest invention." — **Eric Michel, PhD**
-
 
 ---
 
 ## How to cite this work:
 
 ```bash
-The AI Architecture for Content Transparency and Attribution (AIACTA) Framewok
+The AI Architecture for Content Transparency and Attribution (AIACTA) Framework
 Creator: Eric Michel, PhD
 Date: March, 2026
 Copyright © 2026 Eric Michel  

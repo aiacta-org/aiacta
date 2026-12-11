@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use AIACTA in your work, please cite it as below."
+title: "AIACTA: AI Architecture for Content Transparency and Attribution"
+type: software
+authors:
+  - family-names: Michel
+    given-names: Eric
+    title: "PhD"
+repository-code: "https://github.com/aiacta-org/aiacta"
+url: "https://aiacta.org"
+license: Apache-2.0
+version: "1.0.15"
+date-released: "2026-03-24"
+abstract: >-
+  An open specification and reference implementation for AI content
+  transparency and attribution: structured crawl manifests, signed citation
+  webhooks, referrer header standardisation, the ai-attribution.txt file, and
+  the AAC fair-reward framework.
+keywords:
+  - ai-attribution
+  - content-attribution
+  - ai-crawlers
+  - ai-attribution.txt
+  - citation-webhooks
+  - open-standard

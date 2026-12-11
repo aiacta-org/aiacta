@@ -9,6 +9,19 @@
 
 > Thank you for helping build a fair AI attribution ecosystem!
 
+## Quick start (5 minutes)
+
+1. Fork the repo and clone your fork. Requires Node 20+ (Python and Go only for those SDKs).
+2. `npm ci` at the repo root installs every workspace.
+3. `npm test -- --forceExit` runs all tests. To run one package: `npm test -w packages/ai-attribution-lint`.
+4. Pick an issue labelled [`good first issue`](https://github.com/aiacta-org/aiacta/labels/good%20first%20issue) or [`help wanted`](https://github.com/aiacta-org/aiacta/labels/help%20wanted), and comment that you are taking it.
+5. Branch, make a focused change, and use a [Conventional Commit](https://www.conventionalcommits.org/) message (`fix:`, `feat:`, `docs:`...). Do not bump package versions by hand.
+6. Open a pull request using the template. Maintainers aim to respond within 2 business days.
+
+**Using Claude Code?** Please install the `better-oss` plugin and run `/better-oss:init` first. Before you open a PR, run `/better-oss:ship-gate`: it runs this repo's checks and reviews your branch and PR description against the issue, which catches most problems reviewers would otherwise raise. It is optional. Whatever tools you use, say in the PR how AI was used and only claim tests you actually ran.
+
+Changing a schema in `shared/schemas/` means updating the types and every language implementation too. The sections below cover each step in depth.
+
 
 
 ---

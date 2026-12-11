@@ -1,0 +1,60 @@
+name: Bug report
+description: Report a bug in any AIACTA package
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please search [existing issues](https://github.com/aiacta-org/aiacta/issues) first.
+        Security problems go to security@aiacta.org, not here (see SECURITY.md).
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - ai-attribution-lint
+        - ai-citation-sdk (Node)
+        - ai-citation-sdk (Python)
+        - ai-citation-sdk (Go)
+        - crawl-manifest-client
+        - vwp-gateway
+        - aac-server
+        - aac-dashboard-lite
+        - referrer-middleware
+        - honeypot-verifier
+        - attribution-test-harness
+        - shared schemas / types
+        - docs / spec text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "1.0.15"
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Runtime and OS
+      placeholder: "Node 20.x, macOS 15"
+  - type: textarea
+    id: bug
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: A minimal input (for example an `ai-attribution.txt` snippet) is ideal.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true

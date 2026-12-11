@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/aiacta-org/aiacta/discussions
+    about: Ask questions and float ideas in GitHub Discussions.
+  - name: Security vulnerability
+    url: https://github.com/aiacta-org/aiacta/blob/main/SECURITY.md
+    about: Report privately to security@aiacta.org. Do not open a public issue.
