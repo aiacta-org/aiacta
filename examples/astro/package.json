@@ -1,0 +1,14 @@
+{
+  "name": "aiacta-example-astro",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "validate:attribution": "npx @aiacta-org/ai-attribution-lint ./public/.well-known/ai-attribution.txt"
+  },
+  "devDependencies": {
+    "astro": "^4.0.0"
+  }
+}

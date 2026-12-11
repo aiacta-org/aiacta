@@ -1,0 +1,22 @@
+# ai-attribution.txt - Astro site example
+# Served from public/.well-known/ai-attribution.txt (copied to dist/ on build)
+# Spec: https://aiacta.org/spec/v1.0
+# Validate: npx @aiacta-org/ai-attribution-lint ./.well-known/ai-attribution.txt
+
+Schema-Version: 1.0
+
+Contact: ai-licensing@example.com
+Preferred-Attribution: Example Astro Site (example.com)
+
+Allow-Purpose: rag
+Allow-Purpose: index
+Disallow-Purpose: training
+
+Require-Citation: true
+Require-Source-Link: true
+Citation-Format: title-and-url
+
+Recrawl-After: 24h
+
+Reward-Tier: standard
+Content-License: CC-BY-4.0
