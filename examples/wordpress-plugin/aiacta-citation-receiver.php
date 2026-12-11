@@ -20,7 +20,7 @@ function aiacta_handle(WP_REST_Request $r) {
     return new WP_Error('replay', 'Stale timestamp', ['status' => 400]);
   }
   $expected = 'sha256=' . hash_hmac('sha256', "{$ts}.{$body}", $secret);
-  if (!hash_equals($expected, $sig)) {
+  if (!is_string($sig) || !hash_equals($expected, $sig)) {
     return new WP_Error('sig', 'Bad signature', ['status' => 401]);
   }
   $event = json_decode($body, true);

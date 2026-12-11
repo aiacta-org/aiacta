@@ -16,7 +16,7 @@ The VWP Gateway sits between AI providers and publishers. It receives citation e
 2. Replay attack prevention — timestamp within ±5 minutes
 3. Proof-of-Inference check — spot-audit that the citation is genuine
 4. Anti-Sybil velocity throttle — rate-limits citations per domain
-5. Fraud pattern scan — detects citation rings (async)
+5. Fraud / velocity checks — flags suspiciously high citation velocity (async)
 6. Forward to publisher — signs the event and delivers it
 
 ---
@@ -63,7 +63,7 @@ POST /gateway/dispatch
   Body: CitationEvent JSON
 
   Response 202: { "status": "dispatched" }
-  Response 401: { "error": "Provider signature invalid" }
+  Response 400/401: { "error": "..." } (invalid or missing signature/timestamp)
   Response 422: { "error": "PoI check failed: ..." }
 
 GET /health

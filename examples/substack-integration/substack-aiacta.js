@@ -44,6 +44,10 @@ export async function handleCitationWebhook(request) {
   const timestamp = request.headers.get('AIACTA-Webhook-Timestamp');
   const sig       = request.headers.get('AIACTA-Webhook-Signature');
 
+  if (!timestamp || !sig || Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp)) > 300) {
+    return new Response('Bad timestamp or missing signature', { status: 400 });
+  }
+
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
     'raw', encoder.encode(AUTHOR_CONFIG.webhookSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
@@ -52,7 +56,11 @@ export async function handleCitationWebhook(request) {
   const hashBuf = await crypto.subtle.sign('HMAC', key, signedPayload);
   const expected = 'sha256=' + Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2,'0')).join('');
 
-  if (expected !== sig) return new Response('Unauthorized', { status: 401 });
+  const a = encoder.encode(expected);
+  const b = encoder.encode(sig);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.min(a.length, b.length); i++) diff |= a[i] ^ b[i];
+  if (diff !== 0) return new Response('Unauthorized', { status: 401 });
 
   const event = JSON.parse(new TextDecoder().decode(body));
   console.log('[AIACTA] Citation:', event.citation?.url, 'via', event.provider);

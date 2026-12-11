@@ -54,7 +54,7 @@ POST /canary/probe
 
 GET  /canary/audit-log
   Requires AIACTA-Audit-Key header.
-  Returns full crawl log and violations list.
+  Returns the most recent 500 crawl log entries and violations list.
 
 GET  /health
 ```
