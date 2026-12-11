@@ -155,6 +155,92 @@ The v1.0 whitepaper (2026-03-24) is immutable. This file records every decision 
 
 ---
 
+## Validator and file-format decisions (ai-attribution-lint review)
+
+The reference validator was reviewed against §5 and §5.7 and brought up to industry conventions (RFC 8615, 9116, 9309, SPDX). Where the paper and the standards disagree, the implementation follows the standard and the paper must change. Implemented in the linter branches `fix/lint-fetch-and-output` (`8530f75`) and `fix/lint-rules` (`a4b4926`).
+
+### D-030 The §5.7 command must use the scoped package name and the domain root
+- **Status:** Decided (implemented).
+- **Paper sections:** §5.7 (command and sample output).
+- **Objection:** `npx ai-attribution-lint` does not exist on npm (the registry answers 404). Whoever registers that name later gets their code run by every reader. The package is `@aiacta-org/ai-attribution-lint`.
+- **Decision:** `npx @aiacta-org/ai-attribution-lint https://example.com` (a bare domain works too). The tool always requests `/.well-known/ai-attribution.txt` from the domain root and ignores any path in the input.
+- **Paper change:** use the scoped name and the domain-root form; replace the sample output with real output (see D-031, D-034, D-039).
+
+### D-031 The linter must not contact URLs found inside the file by default
+- **Status:** Decided (implemented).
+- **Paper sections:** §5.7 (`Citation-Webhook ... WARN (endpoint not reachable)`), §12.1 ("checks webhook reachability").
+- **Objection:** a validator that sends requests to URLs taken from the file it checks is an SSRF and privacy risk when CI lints untrusted files, and makes results non-deterministic. A `HEAD` probe is also a weak signal: webhook endpoints usually accept only `POST`, so 404, 401 and 405 on `HEAD` are common.
+- **Decision:** the probe is opt-in (`--check-webhook`); when used it refuses loopback, private, link-local and reserved addresses (checked at connect time, no redirects) unless `--allow-private-network` is given. Any answer other than 404, 410 or 5xx counts as "the server is up".
+- **Paper change:** drop the default "not reachable" warning from the sample; describe reachability as an opt-in check. Replace "reachable" with a real ownership proof (DNS TXT or a signed ping), which §6.3 already implies (see D-017).
+
+### D-032 `Schema-Version` is MAJOR.MINOR, not SemVer
+- **Status:** Decided (implemented).
+- **Paper sections:** §5.6, §5.4.
+- **Objection:** §5.6 calls it "semantic versioning (MAJOR.MINOR)"; SemVer has three parts.
+- **Decision:** the value must match `MAJOR.MINOR`. An unsupported major is an error; a newer minor of a supported major is a warning; a missing value is a warning because the spec's default is 1.0.
+- **Paper change:** call it a `MAJOR.MINOR` version and state these three behaviours. The JSON Schema currently lists only `"1.0"` and marks the field required; align it with the paper's default (open question in #212).
+
+### D-033 Consumers ignore unknown fields; validators must report them
+- **Status:** Decided (implemented).
+- **Paper sections:** §5.6 ("unknown fields must be silently ignored").
+- **Objection:** correct for crawlers, wrong for a validator: a typo such as `Allow-Purposes:` silently disables a preference.
+- **Decision:** the parser stays tolerant. The linter reports unknown fields as `INFO`, and as `WARN` with "did you mean ...?" when they are close to a known field. It also warns on malformed lines, empty values and duplicated single-value fields (the last value wins).
+- **Paper change:** split the rule: parsers MUST ignore unknown fields; validators SHOULD report them. Define duplicate and malformed-line behaviour.
+
+### D-034 Enumerated values: case-insensitive, canonical form lowercase
+- **Status:** Decided (implemented; extends D-003).
+- **Paper sections:** §5.4, §5.7 sample (`Allow-Purpose: RAG`), §2.4.
+- **Decision:** `RAG`, `Standard`, `True` are accepted but warn "use lowercase". Never an error.
+- **Paper change:** state "case-insensitive, canonical lowercase" and fix the sample. Consequence: the paper's own sample file produces a warning.
+
+### D-035 `Content-License`: SPDX expressions, and `All-Rights-Reserved` is not SPDX
+- **Status:** Decided (implemented); wording open under D-014.
+- **Paper sections:** §5.4 (default `All-Rights-Reserved`), §7.5 (multiplier table), §10.3.
+- **Objection:** `All-Rights-Reserved` is not an SPDX identifier, yet §5.4 and §10.3 present the field as SPDX. SPDX defines `LicenseRef-...` for custom terms, and expressions (`CC-BY-4.0 OR MIT`, `WITH`).
+- **Decision:** validate with a real SPDX expression parser; warn on deprecated identifiers (`GPL-2.0`); accept `All-Rights-Reserved` as a documented AIACTA value; recommend `LicenseRef-` for custom terms.
+- **Paper change:** say it is an AIACTA extension value, define how compound expressions map to the §7.5 multiplier, and use SPDX IDs (`CC-BY-4.0`) in the table (D-014).
+
+### D-036 The well-known location is authoritative; the root fallback is legacy
+- **Status:** Decided (implemented); spec change proposed.
+- **Paper sections:** §5.2.
+- **Decision:** `/.well-known/ai-attribution.txt` (RFC 8615, the pattern of RFC 9116) is requested first. `/ai-attribution.txt` is tried only on 404 or 410 and produces a warning. A 5xx or timeout on the well-known path does not trigger the fallback. A `200` HTML page is treated as "not found".
+- **Paper change:** deprecate the root fallback (two locations fragment caching and adoption); say what a client does on 4xx/5xx.
+
+### D-037 `Contact` values should be URIs
+- **Status:** Proposed (spec wording); implementation accepts both.
+- **Paper sections:** §5.3, §5.4.
+- **Reason:** RFC 9116 uses URIs (`mailto:`, `https:`). A bare email is ambiguous.
+- **Implementation:** accepts a bare email, a `mailto:` URI or an http(s) URL.
+- **Paper change:** recommend `mailto:`/`https:` URIs and show them in examples.
+
+### D-038 The paper must specify file requirements
+- **Status:** Decided (implemented).
+- **Paper sections:** new subsection in §5.2.
+- **Gap:** the paper is silent on encoding, size and transport.
+- **Decision:** UTF-8, LF or CRLF line endings; at most 512 KiB (RFC 9309 requires parsers to read at least 500 KiB); `Content-Type: text/plain; charset=utf-8` expected (warning otherwise); HTTPS expected (warning for http); at most 5 redirects, never from HTTPS to HTTP; a short `Cache-Control` max-age is reported (crawlers honour a 1 hour minimum, §5.2).
+- **Paper change:** add these as normative requirements.
+
+### D-039 Machine-readable results and exit codes
+- **Status:** Decided (implemented); SARIF is Proposed (#233).
+- **Paper sections:** §5.7, §12.1.
+- **Decision:** findings carry stable ids (for example `webhook-reachability.warn`), `--json` is supported, and exit codes are `0` (no errors), `1` (errors, or warnings with `--strict`), `2` (file could not be fetched, read or decoded, or invalid command line). Fetch failures say why: DNS, connection, TLS, timeout, 403, 5xx, too large, not UTF-8.
+- **Paper change:** document the exit codes and the finding format as part of the validator contract.
+
+### D-040 robots.txt precedence must reference RFC 9309
+- **Status:** Decided (implemented).
+- **Paper sections:** §5.5.
+- **Objection:** "robots.txt Disallow takes precedence" is not enough to implement. Real files use stacked user-agents, wildcards and per-bot groups.
+- **Decision:** evaluate robots.txt per RFC 9309: a crawler uses its own group, else `*`; longest match wins, `Allow` wins a tie; 4xx means unrestricted; 5xx or unreachable means fully disallowed. Allowing and disallowing the same purpose in one `ai-attribution.txt` is an error.
+- **Paper change:** reference RFC 9309 for group selection and matching, and state the contradiction rule.
+
+### D-041 The paper must give a grammar for every field
+- **Status:** Proposed.
+- **Paper sections:** §5.3, §5.4.
+- **Gap:** only some fields have defined syntax. The validator uses the JSON Schema patterns (`Recrawl-After` is `^[0-9]+(h|d|w)$`; booleans are `true|false`; `Citation-Format` is a four-value enum; `Preferred-UTM-Source` must be URL-safe).
+- **Paper change:** add an ABNF or a table with the exact grammar and constraints for each field, and keep it identical to `shared/schemas/ai-attribution-txt.schema.json`. Rules derived from the schema are tracked in #235.
+
+---
+
 ## Checklist for the next paper version
 Tick when the paper text matches the decision.
 
@@ -172,3 +258,10 @@ Tick when the paper text matches the decision.
 - [ ] §8.4, §14: tier definitions and numbering (D-006, D-016); certification credential if accepted (D-022)
 - [ ] §12: toolkit table matches shipped packages (D-026, D-027)
 - [ ] Cover page and abstract: new version number and date (D-018)
+- [ ] §5.7: scoped command, domain-root input, real sample output, exit codes (D-030, D-039)
+- [ ] §5.7, §12.1: webhook reachability becomes opt-in; ownership proof via DNS or signed ping (D-031)
+- [ ] §5.6: MAJOR.MINOR (not SemVer); unknown fields: parsers ignore, validators report (D-032, D-033)
+- [ ] §5.4, §5.7: enum case, `Content-License` SPDX expressions and the `All-Rights-Reserved` extension (D-034, D-035)
+- [ ] §5.2: well-known location authoritative, deprecate the root fallback, add file requirements (D-036, D-038)
+- [ ] §5.3, §5.4: contact URIs and a grammar for every field (D-037, D-041)
+- [ ] §5.5: RFC 9309 matching rules for robots.txt precedence (D-040)
