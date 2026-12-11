@@ -37,6 +37,22 @@ app.post('/canary/register', (req, res) => {
   res.status(201).json({ canary_id: id, url: `/canary/${id}`, unique_token: uniqueToken });
 });
 
+/** Audit log — for AAC governance review.
+ * Protected: requires AIACTA-Audit-Key header matching AUDIT_LOG_API_KEY env var.
+ */
+app.get('/canary/audit-log', (req, res) => {
+  const auditKey = process.env.AUDIT_LOG_API_KEY;
+  if (!auditKey) {
+    // If no key is configured, deny all access — fail secure
+    return res.status(503).json({ error: 'Audit log access not configured. Set AUDIT_LOG_API_KEY.' });
+  }
+  const provided = req.headers['aiacta-audit-key'];
+  if (!provided || provided !== auditKey) {
+    return res.status(401).json({ error: 'Audit log access restricted to AAC governance team.' });
+  }
+  res.json({ crawl_log: crawlLog.slice(-500), violations, total_crawl_events: crawlLog.length });
+});
+
 /**
  * Serve a canary page — logs the crawler's headers for audit.
  */
@@ -54,9 +70,11 @@ app.get('/canary/:id', (req, res) => {
   };
   crawlLog.push(logEntry);
 
-  // Update canary with the most recently claimed purpose
-  canary.claimedPurpose = logEntry.claimed_purpose;
-  canaries.set(req.params.id, canary);
+  // Preserve 'rag' if already claimed so subsequent crawlers cannot mask a violation
+  if (canary.claimedPurpose !== 'rag') {
+    canary.claimedPurpose = logEntry.claimed_purpose;
+    canaries.set(req.params.id, canary);
+  }
 
   res.setHeader('Content-Type', 'text/html');
   res.send(`<html><head><title>Verification Article ${req.params.id}</title></head><body>${canary.content}</body></html>`);
@@ -72,7 +90,7 @@ app.post('/canary/probe', (req, res) => {
 
   const flagged = [];
   for (const [id, canary] of canaries.entries()) {
-    if (completion_text.includes(canary.uniqueToken)) {
+    if (completion_text.includes(canary.uniqueToken) && canary.claimedPurpose === 'rag') {
       const violation = {
         canary_id:       id,
         provider,
@@ -91,22 +109,6 @@ app.post('/canary/probe', (req, res) => {
   } else {
     res.json({ status: 'clean', probed_canaries: canaries.size });
   }
-});
-
-/** Audit log — for AAC governance review.
- * Protected: requires AIACTA-Audit-Key header matching AUDIT_LOG_API_KEY env var.
- */
-app.get('/canary/audit-log', (req, res) => {
-  const auditKey = process.env.AUDIT_LOG_API_KEY;
-  if (!auditKey) {
-    // If no key is configured, deny all access — fail secure
-    return res.status(503).json({ error: 'Audit log access not configured. Set AUDIT_LOG_API_KEY.' });
-  }
-  const provided = req.headers['aiacta-audit-key'];
-  if (!provided || provided !== auditKey) {
-    return res.status(401).json({ error: 'Audit log access restricted to AAC governance team.' });
-  }
-  res.json({ crawl_log: crawlLog.slice(-500), violations, total_crawl_events: crawlLog.length });
 });
 
 app.get('/health', (_, res) => res.json({ status: 'ok', canaries: canaries.size }));
