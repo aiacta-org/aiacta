@@ -1,0 +1,43 @@
+name: Feature request
+description: Suggest an improvement to the tooling, SDKs or docs
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - ai-attribution-lint
+        - ai-citation-sdk
+        - crawl-manifest-client
+        - vwp-gateway
+        - aac-server / dashboard
+        - referrer-middleware
+        - test harness
+        - examples / integrations
+        - docs
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do that is hard or impossible today?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to work on this myself

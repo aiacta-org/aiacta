@@ -1,2 +1,0 @@
-<!-- for Working Group proposals -->
-

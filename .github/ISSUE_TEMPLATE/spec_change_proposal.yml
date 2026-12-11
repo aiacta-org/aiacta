@@ -1,0 +1,45 @@
+name: Spec change proposal
+description: Propose a change to the AIACTA specification (Working Group review)
+labels: [spec-change]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Spec changes follow the process in [GOVERNANCE.md](https://github.com/aiacta-org/aiacta/blob/main/docs/governance/GOVERNANCE.md).
+        Normative text lives in `docs/proposals/`. Open-ended ideas can start in [Discussions](https://github.com/aiacta-org/aiacta/discussions).
+  - type: dropdown
+    id: proposal
+    attributes:
+      label: Affected proposal
+      options:
+        - "1 - Crawl Manifests"
+        - "2 - Citation Webhooks"
+        - "3 - Referrer Headers"
+        - "4 - ai-attribution.txt"
+        - "5 - Fair Reward Framework (AAC)"
+        - Governance
+    validations:
+      required: true
+  - type: input
+    id: section
+    attributes:
+      label: Spec section
+      placeholder: "§3.4"
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed normative change
+      description: Exact wording or schema change, and whether it is backward compatible.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact on implementations
+      description: Which packages and languages (Node, Python, Go) and `shared/schemas/` files would change?

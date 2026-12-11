@@ -1,0 +1,34 @@
+# AIACTA
+
+> AIACTA (AI Architecture for Content Transparency and Attribution) is an open standard (Apache 2.0) and reference implementation that lets publishers declare how AI systems may use their content, see which pages were crawled, receive signed notifications when content is cited, and be credited. It defines five proposals: crawl manifests, citation webhooks, referrer headers, the `ai-attribution.txt` file, and the AAC fair-reward framework.
+
+AIACTA is created by Eric Michel, PhD. Current specification version: v1.0. The normative text is in `docs/proposals/`; the code in this repository is a reference implementation. The `ai-attribution.txt` file is served at `/.well-known/ai-attribution.txt`.
+
+## Specification (normative)
+
+- [Proposal 1: Crawl manifests](https://github.com/aiacta-org/aiacta/blob/main/docs/proposals/proposal-1-crawl-manifests.md): AI providers expose a pull API of crawled URLs and purposes; crawlers send `X-AIACTA-Crawl-Purpose`.
+- [Proposal 2: Citation webhooks](https://github.com/aiacta-org/aiacta/blob/main/docs/proposals/proposal-2-citation-webhooks.md): signed webhook sent to the publisher when content is cited.
+- [Proposal 3: Referrer headers](https://github.com/aiacta-org/aiacta/blob/main/docs/proposals/proposal-3-referrer-headers.md): standard referrer behaviour so AI-referred traffic is measurable.
+- [Proposal 4: ai-attribution.txt](https://github.com/aiacta-org/aiacta/blob/main/docs/proposals/proposal-4-ai-attribution-txt.md): publisher preferences file (allowed purposes, citation requirements, licence, contact).
+- [Proposal 5: Fair reward framework (AAC)](https://github.com/aiacta-org/aiacta/blob/main/docs/proposals/proposal-5-reward-framework.md): AI Attribution Collective and proportional distributions.
+
+## Guides
+
+- [Getting started](https://github.com/aiacta-org/aiacta/blob/main/docs/getting-started.md)
+- [FAQ](https://github.com/aiacta-org/aiacta/blob/main/docs/FAQ.md)
+- [Guide for publishers](https://github.com/aiacta-org/aiacta/blob/main/docs/for-publishers/CREATOR-GUIDE.md)
+- [Guide for AI providers](https://github.com/aiacta-org/aiacta/blob/main/docs/for-ai-providers/IMPLEMENTATION-GUIDE.md)
+- [Compliance tiers (Bronze, Silver, Gold, Platinum)](https://github.com/aiacta-org/aiacta/blob/main/docs/compliance-tiers.md)
+
+## Tools
+
+- [`@aiacta-org/ai-attribution-lint`](https://github.com/aiacta-org/aiacta/tree/main/packages/ai-attribution-lint): CLI that validates an `ai-attribution.txt` file or site (`npx @aiacta-org/ai-attribution-lint https://yourdomain.com`).
+- [`@aiacta-org/ai-citation-sdk`](https://github.com/aiacta-org/aiacta/tree/main/packages/ai-citation-sdk): citation webhook receiver for Node, Python and Go.
+- [`@aiacta-org/crawl-manifest-client`](https://github.com/aiacta-org/aiacta/tree/main/packages/crawl-manifest-client): client for the crawl manifest API (Node, Python).
+
+## Optional
+
+- [Contributing](https://github.com/aiacta-org/aiacta/blob/main/CONTRIBUTING.md)
+- [Governance](https://github.com/aiacta-org/aiacta/blob/main/docs/governance/GOVERNANCE.md)
+- [Roadmap](https://github.com/aiacta-org/aiacta/blob/main/ROADMAP.md)
+- [Full context for LLMs](https://github.com/aiacta-org/aiacta/blob/main/llms-full.txt)

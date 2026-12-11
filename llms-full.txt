@@ -1,0 +1,52 @@
+# AIACTA: full context
+
+AIACTA (AI Architecture for Content Transparency and Attribution) is an open specification (Apache 2.0) plus a reference-implementation monorepo. Founding author: Eric Michel, PhD. Repository: https://github.com/aiacta-org/aiacta. Website: https://aiacta.org. Specification version: v1.0 (whitepaper dated March 2026). The code is a reference implementation of the specification; the normative text lives in `docs/proposals/`.
+
+## The problem
+
+When an AI system crawls a page, retrieves it to answer a question, and cites it, the publisher typically receives no standard notification, no verifiable record and no credit. AIACTA defines interoperable mechanisms on top of existing web infrastructure to fix that.
+
+## The five proposals
+
+1. Crawl manifests. AI crawlers send an `X-AIACTA-Crawl-Purpose` header (for example training, rag, index) and providers expose a pull API so publishers can see which URLs were crawled, when and for what purpose. Reference client: `@aiacta-org/crawl-manifest-client`.
+2. Citation webhooks. When an AI system cites a publisher's content, the provider emits a citation event. The Verifiable Webhook Protocol (VWP) gateway signs, verifies and routes it as a webhook to the publisher's endpoint. Receiver SDK: `@aiacta-org/ai-citation-sdk` (Node, Python, Go).
+3. Referrer headers. Standard referrer behaviour (for example `Referrer-Policy: origin`) so a destination site can tell that traffic came from an AI platform.
+4. `ai-attribution.txt`. A plain-text file served at `/.well-known/ai-attribution.txt` where a publisher declares allowed and disallowed purposes (`Allow-Purpose`, `Disallow-Purpose`), citation requirements (`Require-Citation`, `Require-Source-Link`), a citation webhook URL, a reward tier, a content licence and contact details. Validate with `npx @aiacta-org/ai-attribution-lint https://yourdomain.com`.
+5. Fair reward framework (AAC). The AI Attribution Collective collects fees from AI providers and distributes them to publishers in proportion to citations. The reference implementation (`aac-server`) holds the citation ledger, distribution engine and provenance API.
+
+## How the pieces fit
+
+An AI crawler sends `X-AIACTA-Crawl-Purpose` and honours the publisher's `ai-attribution.txt`. The provider logs crawls and exposes a crawl manifest API. On inference the provider emits a citation event. The VWP gateway signs and routes it as a webhook to the publisher's endpoint, built with the citation SDK. The AAC server holds the ledger and distributes rewards.
+
+## Precedence
+
+A `robots.txt` Disallow overrides an `ai-attribution.txt` Allow-Purpose. An `ai-attribution.txt` Disallow-Purpose restricts a purpose even when `robots.txt` allows the bot. If the file is absent, defaults apply: all purposes allowed, no citation required. Unknown fields must be ignored for forward compatibility.
+
+## Relationship to other files
+
+- `robots.txt` controls whether a crawler may fetch URLs. `ai-attribution.txt` states what purposes are permitted and how the content must be credited.
+- `llms.txt` is a separate convention that offers LLM-friendly site summaries. It does not declare permissions, citation requirements or licensing. AIACTA does not replace it.
+
+## Compliance tiers for AI providers
+
+- Bronze: referrer headers and `ai-attribution.txt` parsing.
+- Silver: Bronze plus the crawl manifest API and `X-AIACTA-Crawl-Purpose`.
+- Gold: Silver plus the citation webhook API.
+- Platinum: Gold plus AAC participation and an annual audit.
+
+## Repository packages
+
+- `ai-attribution-lint` (Node): validator CLI for `ai-attribution.txt`.
+- `ai-citation-sdk` (Node, Python, Go): webhook receiver; behaviour is kept consistent across languages.
+- `crawl-manifest-client` (Node, Python): crawl manifest API client.
+- `vwp-gateway` (Node): signing, verification, throttling and forwarding of citation webhooks.
+- `aac-server` (Node, Express, SQLite): AAC reference server.
+- `aac-dashboard-lite` (React, Vite): citation analytics dashboard.
+- `referrer-middleware` (Node, Python): referrer policy enforcement.
+- `honeypot-verifier` (Node): crawl-purpose audit verification.
+- `attribution-test-harness` (Docker): end-to-end sandbox for AI providers.
+- `shared/schemas/`: JSON Schemas (`ai-attribution-txt`, `citation-webhook`, `crawl-manifest`) that are the contract between packages.
+
+## Contributing
+
+Fork, run `npm ci` and `npm test -- --forceExit`, pick an issue labelled `good first issue` or `help wanted`, use Conventional Commits, and open a pull request. See CONTRIBUTING.md. Contributors agree to CLA.md. Questions go to GitHub Discussions; security reports go to security@aiacta.org.
