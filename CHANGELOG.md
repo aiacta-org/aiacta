@@ -8,6 +8,13 @@ Commit message format matters. See CONTRIBUTING.md(§5.2) for details.
 
 ---
 
+## [1.0.16](https://github.com/aiacta-org/aiacta/compare/v1.0.15...v1.0.16) (2026-12-11)
+
+
+### Bug Fixes
+
+* set aiacta heder names in a standardized form ([#220](https://github.com/aiacta-org/aiacta/issues/220)) ([03f2545](https://github.com/aiacta-org/aiacta/commit/03f254507344f91720f7b472ade62d7d10d17699))
+
 ## [1.0.15](https://github.com/aiacta-org/aiacta/compare/v1.0.14...v1.0.15) (2026-12-11)
 
 
