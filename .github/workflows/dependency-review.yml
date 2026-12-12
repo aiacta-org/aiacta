@@ -57,6 +57,8 @@ jobs:
           comment-summary-in-pr: always
           # Allow specific licences. Adjust this list based on your
           # legal team's approved licence list.
+          # Python-2.0 is a permissive license reported in Django's
+          # wheel metadata (examples/django/requirements.txt).
           allow-licenses: >-
             Apache-2.0,
             MIT,
@@ -67,4 +69,3 @@ jobs:
             Unlicense,
             CC0-1.0,
             Python-2.0
-            
