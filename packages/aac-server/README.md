@@ -136,3 +136,15 @@ See `docs/for-admins/SOURCE-CODE-MANAGEMENT.md` for the complete production guid
 Copyright © 2026 Eric Michel, PhD. Licensed under the [Apache License 2.0](../../LICENSE).
 
 Part of the [AIACTA open standard](https://github.com/aiacta-org/aiacta).
+
+## Data Retention Purge (§3.3, §3.7)
+
+To enforce GDPR storage limitation (§3.3) beyond the §3.7 pull-API retention window (90 days standard / 365 days enterprise), run the retention purge job:
+
+- `npm run purge` — delete expired citation events
+- `npm run purge -- --dry-run` — preview matching expired rows without deleting
+
+Configure retention behavior via environment variables:
+- `AAC_RETENTION_MAX_DAYS` (default `365`): delete `citation_events` older than this many days.
+- `AAC_PURGE_INTERVAL_MINUTES` (optional): run the purge job on an in-process interval timer when the server starts.
+- `AAC_PURGE_DRY_RUN` (default `false`): report matching row count without deleting records.
