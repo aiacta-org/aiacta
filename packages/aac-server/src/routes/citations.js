@@ -10,6 +10,7 @@ const express = require('express');
 const { v4: uuidv4 } = require('uuid');
 const { getDb } = require('../db/database');
 const { classifyQuery } = require('../services/query-classifier');
+const { normalizeHostname, resolvePublisherForUrl } = require('../services/domain-attribution');
 
 const router = express.Router();
 
@@ -40,12 +41,14 @@ router.post('/ingest', (req, res) => {
     const results = [];
     let insertedCount = 0;
     let duplicateCount = 0;
+    let unattributedCount = 0;
 
     for (const e of evts) {
       const url     = e.citation?.url ?? '';
-      let domain = null;
-      try { domain = url ? new URL(url).hostname : null; } catch (_) {}
-      const pub     = domain ? db.prepare('SELECT id FROM publishers WHERE domain = ?').get(domain) : null;
+      const pub     = url ? resolvePublisherForUrl(url, db) : null;
+      if (!pub) {
+        unattributedCount++;
+      }
       const qType   = classifyQuery({
         queryCategoryL1: e.citation?.query_category_l1,
         queryCategoryL2: e.citation?.query_category_l2,
@@ -74,14 +77,15 @@ router.post('/ingest', (req, res) => {
         status: info.changes === 1 ? 'inserted' : 'duplicate',
       });
     }
-    return { results, insertedCount, duplicateCount };
+    return { results, insertedCount, duplicateCount, unattributedCount };
   });
 
   try {
-    const { results, insertedCount, duplicateCount } = insertMany(events);
+    const { results, insertedCount, duplicateCount, unattributedCount } = insertMany(events);
     res.status(202).json({
       accepted: insertedCount,
       duplicates: duplicateCount,
+      unattributed: unattributedCount,
       total_received: events.length,
       // Includes both inserted and duplicate events so callers can reconcile
       // the outcome of every submitted idempotency key.
@@ -131,7 +135,8 @@ router.get('/pull', (req, res) => {
   const retentionDays = tier === 'enterprise' ? RETENTION_ENTERPRISE_DAYS : RETENTION_STANDARD_DAYS;
   const cutoff        = new Date(Date.now() - retentionDays * 86400_000).toISOString();
 
-  const pub = getDb().prepare('SELECT id FROM publishers WHERE domain = ?').get(domain);
+  const normDomain = normalizeHostname(domain) || domain.toLowerCase();
+  const pub = getDb().prepare('SELECT id FROM publishers WHERE domain = ?').get(normDomain);
   if (!pub) return res.status(404).json({ error: 'Publisher not found. Register at POST /v1/enrollment/publishers' });
 
   const pageLimit = Math.min(parseInt(limit, 10) || 1000, 1000);
