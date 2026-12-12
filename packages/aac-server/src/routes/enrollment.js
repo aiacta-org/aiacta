@@ -11,6 +11,7 @@ const express = require('express');
 const { v4: uuidv4 } = require('uuid');
 const dns     = require('dns').promises;
 const { getDb } = require('../db/database');
+const { normalizeHostname } = require('../services/domain-attribution');
 
 const router = express.Router();
 
@@ -58,7 +59,7 @@ router.post('/publishers', (req, res) => {
   if (!domain) return res.status(400).json({ error: 'domain is required' });
 
   // Normalise domain
-  const normalised = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '').toLowerCase();
+  const normalised = normalizeHostname(domain) || domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '').toLowerCase();
 
   const id    = uuidv4();
   const token = `aiacta-verify-${uuidv4().replace(/-/g, '')}`;
@@ -94,7 +95,7 @@ router.post('/publishers', (req, res) => {
 
 // ── Get verification instructions ────────────────────────────────────────────
 router.get('/publishers/:domain/verify', (req, res) => {
-  const domain = req.params.domain.toLowerCase();
+  const domain = normalizeHostname(req.params.domain) || req.params.domain.toLowerCase();
   const db     = getDb();
   const pub    = db.prepare('SELECT p.*, d.token FROM publishers p JOIN domain_verification_tokens d ON d.publisher_id = p.id WHERE p.domain = ?').get(domain);
   if (!pub) return res.status(404).json({ error: 'Publisher not found' });
@@ -108,7 +109,7 @@ router.get('/publishers/:domain/verify', (req, res) => {
 
 // ── Confirm domain verification via DNS TXT lookup ───────────────────────────
 router.post('/publishers/:domain/verify', async (req, res) => {
-  const domain = req.params.domain.toLowerCase();
+  const domain = normalizeHostname(req.params.domain) || req.params.domain.toLowerCase();
   const db     = getDb();
   const pub    = db.prepare('SELECT p.*, d.token FROM publishers p JOIN domain_verification_tokens d ON d.publisher_id = p.id WHERE p.domain = ?').get(domain);
   if (!pub) return res.status(404).json({ error: 'Publisher not found' });

@@ -136,3 +136,7 @@ See `docs/for-admins/SOURCE-CODE-MANAGEMENT.md` for the complete production guid
 Copyright © 2026 Eric Michel, PhD. Licensed under the [Apache License 2.0](../../LICENSE).
 
 Part of the [AIACTA open standard](https://github.com/aiacta-org/aiacta).
+
+## Hostname Normalization & Subdomain Attribution (#267)
+
+Cited URL hostnames are normalized (lowercase, punycode ASCII via `URL`, leading `www.` stripped) and matched against registered publisher domains or parent subdomains (most specific match first). The `POST /v1/citations/ingest` response includes `unattributed` for events without a matching registered publisher.
