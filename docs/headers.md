@@ -38,4 +38,4 @@ Releases up to 1.0.15 used `X-AIACTA-*`; the v1.0 whitepaper used `X-AI-Crawl-Pu
 
 ## nginx
 
-A header becomes a variable by lowercasing it and replacing hyphens with underscores: `AIACTA-Crawl-Purpose` → `$http_aiacta_crawl_purpose`. See `examples/nginx-config/ai-crawl-logging.conf`.
+A header becomes a variable by lowercasing it and replacing hyphens with underscores: `AIACTA-Crawl-Purpose` → `$http_aiacta_crawl_purpose`. See `examples/nginx-config/ai-crawl-logging.conf`, which matches known AI crawler user-agents (including `OAI-SearchBot`, `ChatGPT-User`, `Claude-User`, `Claude-SearchBot`, `Applebot-Extended`, `CCBot`, and `Bytespider`) and also logs requests where `AIACTA-Crawl-Purpose` is non-empty.
