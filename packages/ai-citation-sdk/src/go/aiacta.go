@@ -48,6 +48,7 @@ type Citation struct {
 	Model            string `json:"model,omitempty"`
 	ResponseLocale   string `json:"response_locale,omitempty"`
 	UserCountry      string `json:"user_country,omitempty"` // country-level only (§3.3)
+	ContentHash      string `json:"content_hash,omitempty"` // optional SHA-256 of normalized body text (§3.4B)
 }
 
 // Attribution describes how the citation was presented to the user.
@@ -132,4 +133,36 @@ func WithRetry(fn func() error) error {
 		}
 	}
 	return nil
+}
+
+// NormalizeBodyText normalizes body text per D-012 (ASCII whitespace collapse and trim).
+// Callers passing Unicode text should ensure NFC normalization prior to hashing.
+func NormalizeBodyText(bodyText string) string {
+	var b strings.Builder
+	b.Grow(len(bodyText))
+	inSpace := true
+	for i := 0; i < len(bodyText); i++ {
+		c := bodyText[i]
+		if c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v' {
+			if !inSpace {
+				b.WriteByte(' ')
+				inSpace = true
+			}
+			continue
+		}
+		b.WriteByte(c)
+		inSpace = false
+	}
+	res := b.String()
+	if len(res) > 0 && res[len(res)-1] == ' ' {
+		res = res[:len(res)-1]
+	}
+	return res
+}
+
+// ContentHash computes the §3.4B content_hash ("sha256:<64-hex>") of body text.
+func ContentHash(bodyText string) string {
+	normalized := NormalizeBodyText(bodyText)
+	sum := sha256.Sum256([]byte(normalized))
+	return "sha256:" + hex.EncodeToString(sum[:])
 }

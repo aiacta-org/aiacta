@@ -74,6 +74,7 @@ function initDb() {
       query_type      TEXT CHECK(query_type IN ('content_dependent','logical_utility') OR query_type IS NULL),
       model           TEXT,
       user_country    TEXT,
+      content_hash    TEXT,
       event_timestamp TEXT NOT NULL,
       received_at     TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -104,6 +105,10 @@ function initDb() {
     CREATE INDEX IF NOT EXISTS idx_citation_timestamp  ON citation_events(event_timestamp);
     CREATE INDEX IF NOT EXISTS idx_citation_query_type ON citation_events(query_type);
   `);
+  const cols = d.prepare("PRAGMA table_info(citation_events)").all();
+  if (!cols.some(c => c.name === 'content_hash')) {
+    d.exec("ALTER TABLE citation_events ADD COLUMN content_hash TEXT");
+  }
   console.log('[aac-server] Database ready at', DB_PATH);
 }
 

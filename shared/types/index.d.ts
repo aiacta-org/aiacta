@@ -17,7 +17,7 @@ export interface CitationEvent {
   event_id: string; idempotency_key: string; timestamp: string;
   citation: { url: string; citation_type: CitationType; context_summary?: string;
     query_category_l1?: string; query_category_l2?: string; model?: string;
-    response_locale?: string; user_country?: string; };
+    response_locale?: string; user_country?: string; content_hash?: string; };
   attribution: { display_type: string; user_interface: string; };
 }
 export interface CitationBatch { batch_id: string; schema_version: '1.0'; events: CitationEvent[]; }
