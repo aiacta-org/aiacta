@@ -40,3 +40,5 @@ See [`shared/schemas/citation-webhook.schema.json`](../../shared/schemas/citatio
 | 6 | 12 hours |
 
 Dead-lettered after attempt 6, retained for 30 days in pull API.
+
+> **Sender-side scope (§3.5):** The retry schedule and `withRetry` / `with_retry` / `WithRetryContext` helpers in `packages/ai-citation-sdk` are intended for outbound webhook senders (such as `vwp-gateway` and AI provider delivery workers), not webhook receivers. By default they follow the exact §3.5 schedule (`0s, 30s, 5m, 30m, 2h, 12h`), skip permanent `4xx` errors (except `408` and `429`), honour `Retry-After`, apply a 10s per-attempt timeout, and support optional jitter and cancellation.
