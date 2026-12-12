@@ -15,7 +15,7 @@
     "packages/honeypot-verifier"
   ],
   "scripts": {
-    "test": "npm --workspaces test --if-present",
+    "test": "npm --workspaces test --if-present && jest",
     "build": "npm --workspaces run build --if-present",
     "lint": "npm --workspaces run lint --if-present",
     "sync-versions": "node scripts/sync-versions.js"
