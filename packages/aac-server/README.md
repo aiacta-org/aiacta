@@ -136,3 +136,7 @@ See `docs/for-admins/SOURCE-CODE-MANAGEMENT.md` for the complete production guid
 Copyright © 2026 Eric Michel, PhD. Licensed under the [Apache License 2.0](../../LICENSE).
 
 Part of the [AIACTA open standard](https://github.com/aiacta-org/aiacta).
+
+## Idempotency Scoping (§3.2)
+
+Citation event idempotency is enforced per `(provider_id, idempotency_key)` so separate AI providers may generate identical idempotency keys without colliding.

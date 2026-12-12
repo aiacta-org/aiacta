@@ -21,6 +21,84 @@ function getDb() {
 }
 
 /**
+ * Ensures `citation_events` enforces idempotency per `(provider_id, idempotency_key)` (§3.2)
+ * rather than globally across all providers, migrating existing tables if needed.
+ */
+function migrateCitationEventsPerProviderIdempotency(d) {
+  const tableInfo = d
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'citation_events'")
+    .get();
+  if (!tableInfo || !tableInfo.sql) {
+    return;
+  }
+
+  const indexList = d.prepare("PRAGMA index_list('citation_events')").all();
+  let hasGlobalIdempotencyUnique = false;
+  let hasCompositeUnique = false;
+
+  for (const idx of indexList) {
+    if (!idx.unique) continue;
+    const cols = d.prepare(`PRAGMA index_info('${idx.name}')`).all().map((c) => c.name);
+    if (cols.length === 1 && cols[0] === 'idempotency_key') {
+      hasGlobalIdempotencyUnique = true;
+    }
+    if (cols.length === 2 && cols.includes('provider_id') && cols.includes('idempotency_key')) {
+      hasCompositeUnique = true;
+    }
+  }
+
+  const hasGlobalUniqueInSql =
+    /idempotency_key\s+TEXT\s+NOT\s+NULL\s+UNIQUE/i.test(tableInfo.sql) ||
+    /UNIQUE\s*\(\s*idempotency_key\s*\)/i.test(tableInfo.sql);
+
+  if (!hasGlobalIdempotencyUnique && !hasGlobalUniqueInSql && hasCompositeUnique) {
+    return;
+  }
+
+  d.pragma('foreign_keys = OFF');
+  try {
+    d.exec(`
+      BEGIN TRANSACTION;
+      CREATE TABLE citation_events_new (
+        id              TEXT PRIMARY KEY,
+        idempotency_key TEXT NOT NULL,
+        provider_id     TEXT NOT NULL,
+        publisher_id    TEXT REFERENCES publishers(id),
+        cited_url       TEXT NOT NULL,
+        citation_type   TEXT NOT NULL,
+        query_category  TEXT,
+        query_type      TEXT CHECK(query_type IN ('content_dependent','logical_utility') OR query_type IS NULL),
+        model           TEXT,
+        user_country    TEXT,
+        content_hash    TEXT,
+        event_timestamp TEXT NOT NULL,
+        received_at     TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE(provider_id, idempotency_key)
+      );
+      INSERT INTO citation_events_new
+        (id, idempotency_key, provider_id, publisher_id, cited_url, citation_type,
+         query_category, query_type, model, user_country, content_hash, event_timestamp, received_at)
+      SELECT
+        id, idempotency_key, provider_id, publisher_id, cited_url, citation_type,
+        query_category, query_type, model, user_country, content_hash, event_timestamp, received_at
+      FROM citation_events;
+      DROP TABLE citation_events;
+      ALTER TABLE citation_events_new RENAME TO citation_events;
+      CREATE INDEX IF NOT EXISTS idx_citation_provider   ON citation_events(provider_id);
+      CREATE INDEX IF NOT EXISTS idx_citation_publisher  ON citation_events(publisher_id);
+      CREATE INDEX IF NOT EXISTS idx_citation_timestamp  ON citation_events(event_timestamp);
+      CREATE INDEX IF NOT EXISTS idx_citation_query_type ON citation_events(query_type);
+      COMMIT;
+    `);
+  } catch (err) {
+    d.exec('ROLLBACK');
+    throw err;
+  } finally {
+    d.pragma('foreign_keys = ON');
+  }
+}
+
+/**
  * Creates all tables if they do not already exist.
  * Synchronous — safe to call at startup before app.listen().
  */
@@ -58,14 +136,7 @@ function initDb() {
 
     CREATE TABLE IF NOT EXISTS citation_events (
       id              TEXT PRIMARY KEY,
-      idempotency_key TEXT NOT NULL UNIQUE,
-      -- provider_id is a plain string label, NOT a foreign key.
-      -- Citation events arrive from AI providers who may not be formally
-      -- enrolled yet. Enforcing a FK here rejects legitimate events and
-      -- causes SQLITE_CONSTRAINT_FOREIGNKEY on every ingest from an
-      -- unenrolled provider string (e.g. 'test-provider', 'anthropic').
-      -- The providers table is joined in queries that need the full record
-      -- (distribution calc, audit reports) but is not required at ingest.
+      idempotency_key TEXT NOT NULL,
       provider_id     TEXT NOT NULL,
       publisher_id    TEXT REFERENCES publishers(id),
       cited_url       TEXT NOT NULL,
@@ -74,8 +145,10 @@ function initDb() {
       query_type      TEXT CHECK(query_type IN ('content_dependent','logical_utility') OR query_type IS NULL),
       model           TEXT,
       user_country    TEXT,
+      content_hash    TEXT,
       event_timestamp TEXT NOT NULL,
-      received_at     TEXT NOT NULL DEFAULT (datetime('now'))
+      received_at     TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(provider_id, idempotency_key)
     );
 
     CREATE TABLE IF NOT EXISTS distribution_runs (
@@ -104,7 +177,14 @@ function initDb() {
     CREATE INDEX IF NOT EXISTS idx_citation_timestamp  ON citation_events(event_timestamp);
     CREATE INDEX IF NOT EXISTS idx_citation_query_type ON citation_events(query_type);
   `);
+
+  const cols = d.prepare("PRAGMA table_info(citation_events)").all();
+  if (!cols.some((c) => c.name === 'content_hash')) {
+    d.exec('ALTER TABLE citation_events ADD COLUMN content_hash TEXT');
+  }
+  migrateCitationEventsPerProviderIdempotency(d);
+
   console.log('[aac-server] Database ready at', DB_PATH);
 }
 
-module.exports = { getDb, initDb };
+module.exports = { getDb, initDb, migrateCitationEventsPerProviderIdempotency };
