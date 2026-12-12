@@ -51,8 +51,8 @@ curl http://localhost:8081/received-events
 ## Mock Provider endpoints
 
 ```
-GET  /crawl-manifest/v1?domain=&from=&to=
-  Returns sample crawl history for example.com
+GET  /crawl-manifest/v1?domain=&from=&to=&purpose=&format=json&cursor=
+  Requires `Authorization: Bearer <token>`; validates `format` and `purpose`, returns requested `period`, supports `cursor` pagination, emits 64-hex SHA-256 `content_hash` values, and reports decrementing `X-RateLimit-Remaining` with seconds-until-reset in `X-RateLimit-Reset`
 
 POST /citations/dispatch
   Fires a signed citation webhook to the mock publisher
