@@ -40,3 +40,7 @@ See [`shared/schemas/citation-webhook.schema.json`](../../shared/schemas/citatio
 | 6 | 12 hours |
 
 Dead-lettered after attempt 6, retained for 30 days in pull API.
+
+## Proof-of-Inference `content_hash` (§3.4B, D-012)
+
+`citation.content_hash` is an optional `^sha256:[a-f0-9]{64}$` digest of the cited body text normalized via Unicode NFC, collapsing ASCII whitespace (`[ \t\n\r\f\v]+`) to a single space, and trimming leading/trailing whitespace. Shared test vectors live in [`shared/test-vectors/content-hash.json`](../../shared/test-vectors/content-hash.json).

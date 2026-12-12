@@ -29,11 +29,12 @@ router.post('/ingest', (req, res) => {
   }
 
   const db     = getDb();
+  const CONTENT_HASH_RE = /^sha256:[a-f0-9]{64}$/;
   const insert = db.prepare(`
     INSERT OR IGNORE INTO citation_events
       (id, idempotency_key, provider_id, publisher_id, cited_url, citation_type,
-       query_category, query_type, model, user_country, event_timestamp)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       query_category, query_type, model, user_country, content_hash, event_timestamp)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const insertMany = db.transaction((evts) => {
@@ -51,6 +52,10 @@ router.post('/ingest', (req, res) => {
         queryCategoryL2: e.citation?.query_category_l2,
         citationType:    e.citation?.citation_type,
       });
+      const rawHash = e.citation?.content_hash ?? null;
+      if (rawHash !== null && (typeof rawHash !== 'string' || !CONTENT_HASH_RE.test(rawHash))) {
+        throw Object.assign(new Error('Invalid content_hash format; expected ^sha256:[a-f0-9]{64}$ (§3.4B)'), { statusCode: 400 });
+      }
       const info = insert.run(
         uuidv4(),
         e.idempotency_key,
@@ -62,6 +67,7 @@ router.post('/ingest', (req, res) => {
         qType,
         e.citation?.model ?? null,
         e.citation?.user_country ?? null,
+        rawHash,
         e.timestamp
       );
 
@@ -88,6 +94,9 @@ router.post('/ingest', (req, res) => {
       classifications: results,
     });
   } catch (err) {
+    if (err.statusCode === 400) {
+      return res.status(400).json({ error: err.message });
+    }
     console.error('[citations] ingest error:', err);
     res.status(500).json({ error: err.message });
   }
@@ -137,7 +146,7 @@ router.get('/pull', (req, res) => {
   const pageLimit = Math.min(parseInt(limit, 10) || 1000, 1000);
   const rows = getDb().prepare(`
     SELECT id, idempotency_key, provider_id, cited_url, citation_type,
-           query_category, query_type, model, user_country, event_timestamp, received_at
+           query_category, query_type, model, user_country, content_hash, event_timestamp, received_at
     FROM citation_events
     WHERE publisher_id = ?
       AND received_at >= ?

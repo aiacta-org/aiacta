@@ -241,3 +241,4 @@ The SDK uses `crypto.timingSafeEqual()` (Node.js), `hmac.compare_digest()` (Pyth
 Copyright © 2026 Eric Michel, PhD. Licensed under the [Apache License 2.0](../../LICENSE).
 
 Part of the [AIACTA open standard](https://github.com/aiacta-org/aiacta).
+- **Proof-of-Inference `content_hash` (§3.4B, D-012):** `contentHash` (Node.js), `content_hash` (Python), and `ContentHash` (Go) compute `^sha256:[a-f0-9]{64}$` over NFC-normalized, ASCII-whitespace-collapsed, trimmed body text.

@@ -117,6 +117,41 @@ describe('Citations', () => {
     expect(res.status).toBe(400);
   });
 
+
+  test('stores valid citation.content_hash and rejects invalid format (§3.4B)', async () => {
+    const validHash = 'sha256:' + 'a'.repeat(64);
+    const okRes = await request(app).post('/v1/citations/ingest').send({
+      schema_version: '1.0',
+      provider: 'test-provider',
+      event_type: 'citation.generated',
+      event_id: 'evt_hash_001',
+      idempotency_key: 'idem_hash_001',
+      timestamp: '2026-03-28T11:00:00Z',
+      citation: {
+        url: 'https://test-pub.com/hashed',
+        citation_type: 'factual_source',
+        content_hash: validHash,
+      },
+    });
+    expect(okRes.status).toBe(202);
+    expect(okRes.body.accepted).toBe(1);
+
+    const badRes = await request(app).post('/v1/citations/ingest').send({
+      schema_version: '1.0',
+      provider: 'test-provider',
+      event_type: 'citation.generated',
+      event_id: 'evt_hash_bad',
+      idempotency_key: 'idem_hash_bad',
+      timestamp: '2026-03-28T11:01:00Z',
+      citation: {
+        url: 'https://test-pub.com/hashed-bad',
+        citation_type: 'factual_source',
+        content_hash: 'sha256:not-64-hex',
+      },
+    });
+    expect(badRes.status).toBe(400);
+  });
+
   test('reports duplicate ingests honestly', async () => {
     const event = {
       schema_version: '1.0', provider: 'test-provider',

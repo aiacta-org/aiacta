@@ -1,0 +1,23 @@
+{
+  "normalization": "NFC + ASCII whitespace collapse + trim (D-012)",
+  "vectors": [
+    {
+      "name": "basic_ascii_whitespace",
+      "input": "  Transformers   use\n\tself-attention   layers.  ",
+      "normalized": "Transformers use self-attention layers.",
+      "expected_hash": "sha256:01e76761e62303e53fa762b7ec7be1e55bb0ecd8c18e36311e03b9642fc9cbce"
+    },
+    {
+      "name": "unicode_nfc_decomposed",
+      "input": "Café   and   naïve\r\napproach",
+      "normalized": "Café and naïve approach",
+      "expected_hash": "sha256:189b2f5501c878c02cfd058df5d9207bd78f0215e596161cf5f43d15e31c6e7a"
+    },
+    {
+      "name": "empty_body",
+      "input": "   \t\n  ",
+      "normalized": "",
+      "expected_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}
