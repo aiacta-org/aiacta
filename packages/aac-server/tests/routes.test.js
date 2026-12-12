@@ -222,3 +222,49 @@ describe('Provenance', () => {
     expect(res.body.audit_trail[0].idempotency_key).toBe('audit_lookup_key_001');
   });
 });
+
+describe('Pull API contract alignment (§3.7)', () => {
+  test('accepts Authorization Bearer, rejects malformed Authorization with 401, validates params, and derives retention from registered tier', async () => {
+    await withApiKey(request(app)
+      .post('/v1/enrollment/publishers'))
+      .send({ domain: 'contract-pub.com', reward_tier: 'enterprise' });
+
+    await request(app).post('/v1/citations/ingest').send({
+      schema_version: '1.0',
+      provider: 'test-provider',
+      event_type: 'citation.generated',
+      event_id: 'evt_contract_001',
+      idempotency_key: 'idem_contract_001',
+      timestamp: '2026-03-28T10:00:00Z',
+      citation: {
+        url: 'https://contract-pub.com/post',
+        citation_type: 'factual_source',
+        query_category_l1: 'technology',
+      },
+    });
+
+    const badAuth = await request(app)
+      .get('/v1/citations/pull')
+      .set('Authorization', 'Basic abc')
+      .query({ domain: 'contract-pub.com' });
+    expect(badAuth.status).toBe(401);
+
+    const badLimit = await request(app)
+      .get('/v1/citations/pull')
+      .set('Authorization', `Bearer ${process.env.AIACTA_API_KEY}`)
+      .query({ domain: 'contract-pub.com', limit: 5000 });
+    expect(badLimit.status).toBe(400);
+
+    const ok = await request(app)
+      .get('/v1/citations/pull')
+      .set('Authorization', `Bearer ${process.env.AIACTA_API_KEY}`)
+      .query({ domain: 'contract-pub.com', tier: 'standard' });
+
+    expect(ok.status).toBe(200);
+    expect(ok.body.schema_version).toBe('1.0');
+    expect(ok.body.retention_days).toBe(365);
+    expect(ok.body.count).toBe(1);
+    expect(ok.body.events[0].event_id).toBeDefined();
+    expect(ok.body.events[0].idempotency_key).toBe('idem_contract_001');
+  });
+});

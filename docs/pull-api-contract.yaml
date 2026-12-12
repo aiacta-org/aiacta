@@ -1,0 +1,119 @@
+openapi: 3.0.3
+info:
+  title: AIACTA Citation Pull API Contract
+  version: "1.0.0"
+  description: >
+    Canonical Pull API contract (§3.7, §9.4) shared by AI provider pull endpoints
+    (`GET /citations/v1`) and the AAC reference server (`GET /v1/citations/pull`).
+paths:
+  /citations/v1:
+    get:
+      summary: Pull citation events for a publisher domain (§3.7)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: domain
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Publisher domain (e.g. example.com)
+        - name: since
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+          description: Inclusive ISO 8601 lower bound timestamp filter
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Opaque pagination cursor returned in previous page's next_cursor
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 1000
+          description: Maximum number of events to return per page (1..1000)
+      responses:
+        "200":
+          description: Paginated citation events matching the query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PullCitationsResponse"
+        "400":
+          description: Invalid or missing query parameter (domain, since, cursor, or limit)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid Authorization Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Publisher domain is not registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    PullCitationsResponse:
+      type: object
+      required:
+        - schema_version
+        - domain
+        - events
+        - next_cursor
+        - count
+      properties:
+        schema_version:
+          type: string
+          enum: ["1.0"]
+        domain:
+          type: string
+        retention_days:
+          type: integer
+          enum: [90, 365]
+        events:
+          type: array
+          items:
+            type: object
+            required:
+              - event_id
+              - idempotency_key
+            properties:
+              event_id:
+                type: string
+              idempotency_key:
+                type: string
+              provider:
+                type: string
+              timestamp:
+                type: string
+                format: date-time
+        next_cursor:
+          type: ["string", "null"]
+        count:
+          type: integer
+          minimum: 0
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
