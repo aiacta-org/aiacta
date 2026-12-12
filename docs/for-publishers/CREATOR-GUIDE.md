@@ -673,6 +673,11 @@ Use the Cloudflare Worker approach:
 This serves your `ai-attribution.txt` and handles citation webhooks entirely
 in the cloud with no server required.
 
+For any site already on Cloudflare (any CMS or static host), the generic
+Worker in `examples/cloudflare-worker/` serves the file from Workers KV and
+logs `AIACTA-Crawl-Purpose` / `AIACTA-Crawl-Session` with the user agent for
+every AI crawl.
+
 ---
 
 ### Substack (no custom domain)

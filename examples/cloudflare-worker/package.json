@@ -1,0 +1,10 @@
+{
+  "name": "aiacta-cloudflare-worker-example",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AIACTA example: serve ai-attribution.txt from Workers KV, Link discovery header, AI crawl logging",
+  "scripts": {
+    "test": "node --test test/"
+  }
+}

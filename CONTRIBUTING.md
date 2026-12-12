@@ -399,6 +399,7 @@ aiacta/
     ├── wordpress-plugin/            ← PHP webhook receiver plugin
     ├── ghost-integration/           ← Ghost CMS integration
     ├── nginx-config/                ← nginx logging configuration
+    ├── cloudflare-worker/           ← Worker: KV-served ai-attribution.txt + crawl logging
     └── substack-integration/        ← Cloudflare Worker for Substack authors
 ```
 
