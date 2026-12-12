@@ -62,8 +62,11 @@ tests.
 ## Tests
 
 ```bash
+# From the repository root:
 python -m pytest examples/django -v
-# or with Django's runner:
+
+# Or with Django's runner, from examples/django:
+cd examples/django
 python manage.py test
 ```
 
