@@ -20,7 +20,7 @@ It provides:
 - **Replay attack prevention** — timestamps validated within a ±5-minute window
 - **Idempotency** — duplicate events are safely ignored
 - **Express middleware** — drop-in handler for Node.js servers
-- **Retry schedule** — implements the §3.5 six-attempt delivery retry
+- **Retry schedule** — implements the §3.5 six-attempt outbound delivery retry (for senders such as `vwp-gateway` and AI provider dispatchers), with permanent 4xx filtering, optional jitter, `Retry-After` support, per-attempt timeouts (10s), and cancellation (`AbortSignal` / `context.Context`)
 
 ---
 
