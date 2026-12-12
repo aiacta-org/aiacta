@@ -125,19 +125,53 @@ router.get('/summary', (req, res) => {
  * Publishers query with their domain and API key.
  */
 router.get('/pull', (req, res) => {
-  const { domain, since, cursor, limit = 1000, tier = 'standard' } = req.query;
-  if (!domain) return res.status(400).json({ error: 'domain is required' });
+  const authHeader = req.headers['authorization'];
+  if (authHeader !== undefined) {
+    const match = typeof authHeader === 'string' ? authHeader.match(/^Bearer\s+(\S+)$/i) : null;
+    if (!match || !match[1]) {
+      return res.status(401).json({ error: 'Invalid Authorization header; expected Bearer <token>' });
+    }
+    if (process.env.AIACTA_API_KEY && match[1] !== process.env.AIACTA_API_KEY) {
+      return res.status(401).json({ error: 'Invalid Bearer token' });
+    }
+  } else if (req.headers['aiacta-api-key'] !== undefined) {
+    if (!req.headers['aiacta-api-key'] || (process.env.AIACTA_API_KEY && req.headers['aiacta-api-key'] !== process.env.AIACTA_API_KEY)) {
+      return res.status(401).json({ error: 'Invalid AIACTA-API-Key header' });
+    }
+  }
 
-  const retentionDays = tier === 'enterprise' ? RETENTION_ENTERPRISE_DAYS : RETENTION_STANDARD_DAYS;
-  const cutoff        = new Date(Date.now() - retentionDays * 86400_000).toISOString();
+  const { domain, since, cursor, limit } = req.query;
+  if (!domain || typeof domain !== 'string' || !domain.trim()) {
+    return res.status(400).json({ error: 'domain is required' });
+  }
 
-  const pub = getDb().prepare('SELECT id FROM publishers WHERE domain = ?').get(domain);
+  if (since !== undefined && Number.isNaN(new Date(since).getTime())) {
+    return res.status(400).json({ error: 'since must be a valid ISO 8601 timestamp' });
+  }
+
+  let pageLimit = 1000;
+  if (limit !== undefined) {
+    const parsedLimit = Number(limit);
+    if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 1000) {
+      return res.status(400).json({ error: 'limit must be an integer between 1 and 1000' });
+    }
+    pageLimit = parsedLimit;
+  }
+
+  if (cursor !== undefined && (typeof cursor !== 'string' || !cursor.trim())) {
+    return res.status(400).json({ error: 'cursor must be a non-empty string' });
+  }
+
+  const pub = getDb().prepare('SELECT id, reward_tier FROM publishers WHERE domain = ?').get(domain.trim());
   if (!pub) return res.status(404).json({ error: 'Publisher not found. Register at POST /v1/enrollment/publishers' });
 
-  const pageLimit = Math.min(parseInt(limit, 10) || 1000, 1000);
+  const retentionDays = pub.reward_tier === 'enterprise' ? RETENTION_ENTERPRISE_DAYS : RETENTION_STANDARD_DAYS;
+  const cutoff        = new Date(Date.now() - retentionDays * 86400_000).toISOString();
+
   const rows = getDb().prepare(`
-    SELECT id, idempotency_key, provider_id, cited_url, citation_type,
-           query_category, query_type, model, user_country, event_timestamp, received_at
+    SELECT id, id AS event_id, idempotency_key, provider_id, provider_id AS provider,
+           cited_url, citation_type, query_category, query_type, model, user_country,
+           event_timestamp, event_timestamp AS timestamp, received_at
     FROM citation_events
     WHERE publisher_id = ?
       AND received_at >= ?
@@ -159,10 +193,11 @@ router.get('/pull', (req, res) => {
   const events  = hasMore ? rows.slice(0, pageLimit) : rows;
 
   res.json({
-    domain,
+    schema_version: '1.0',
+    domain: domain.trim(),
     retention_days: retentionDays,
     events,
-    next_cursor: hasMore ? events[events.length - 1].id : null,
+    next_cursor: hasMore ? events[events.length - 1].event_id : null,
     count: events.length,
   });
 });
