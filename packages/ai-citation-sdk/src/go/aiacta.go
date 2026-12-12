@@ -22,6 +22,9 @@ import (
 // signature verification, preventing replay attacks (§3.4A).
 const TimestampToleranceSeconds = 300
 
+// MaxBatchEvents is the maximum number of citation events allowed in a single batch (§3.6).
+const MaxBatchEvents = 100
+
 // RetryDelaysSeconds defines the delivery retry schedule (§3.5).
 // Attempt 1: immediate, Attempt 2: 30s, 3: 5m, 4: 30m, 5: 2h, 6: 12h.
 var RetryDelaysSeconds = []int{0, 30, 300, 1800, 7200, 43200}
@@ -78,6 +81,12 @@ func VerifyWebhookSignature(rawBody []byte, timestamp, sigHeader, secret string)
 	mac.Write(signed)
 	expected := "sha256=" + hex.EncodeToString(mac.Sum(nil))
 	received := strings.TrimPrefix(sigHeader, "sha256=")
+	if len(received) != 64 {
+		return false, fmt.Errorf("invalid signature digest length: expected 64 hex characters, got %d", len(received))
+	}
+	if _, err := hex.DecodeString(received); err != nil {
+		return false, fmt.Errorf("invalid signature digest hex encoding: %w", err)
+	}
 
 	// Constant-time comparison to prevent timing attacks
 	return hmac.Equal([]byte(expected), []byte("sha256="+received)), nil
@@ -106,6 +115,9 @@ type EventHandler func(event CitationEvent) error
 // ProcessEvent processes a single CitationEvent or a batch, skipping
 // events whose idempotency_key has already been processed (§3.2).
 func ProcessEvent(events []CitationEvent, store IdempotencyStore, handler EventHandler) error {
+	if len(events) > MaxBatchEvents {
+		return fmt.Errorf("batch size %d exceeds maximum of %d events (§3.6)", len(events), MaxBatchEvents)
+	}
 	for _, e := range events {
 		if store.Has(e.IdempotencyKey) {
 			continue

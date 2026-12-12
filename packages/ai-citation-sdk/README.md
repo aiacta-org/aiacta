@@ -241,3 +241,5 @@ The SDK uses `crypto.timingSafeEqual()` (Node.js), `hmac.compare_digest()` (Pyth
 Copyright © 2026 Eric Michel, PhD. Licensed under the [Apache License 2.0](../../LICENSE).
 
 Part of the [AIACTA open standard](https://github.com/aiacta-org/aiacta).
+
+- **Cross-language parity (§3.2, §3.4, §3.6):** `truncate_to_minute` and typed event dataclasses (`CitationEvent`, `Citation`, `Attribution`) in Python, 100-event batch cap enforcement in Node.js/Python/Go, and 64-hex signature digest verification in Go.
