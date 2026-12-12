@@ -222,3 +222,45 @@ describe('Provenance', () => {
     expect(res.body.audit_trail[0].idempotency_key).toBe('audit_lookup_key_001');
   });
 });
+
+describe('Per-provider idempotency scoping (§3.2, #268)', () => {
+  test('allows same idempotency_key across different providers while deduplicating same provider', async () => {
+    const base = {
+      schema_version: '1.0',
+      event_type: 'citation.generated',
+      idempotency_key: 'shared_key_001',
+      timestamp: '2026-03-28T12:00:00Z',
+      citation: {
+        url: 'https://example.com/article',
+        citation_type: 'factual_source',
+        query_category_l1: 'technology',
+      },
+    };
+
+    const r1 = await request(app).post('/v1/citations/ingest').send({
+      ...base,
+      provider: 'provider-a',
+      event_id: 'evt_a_1',
+    });
+    expect(r1.status).toBe(202);
+    expect(r1.body.accepted).toBe(1);
+
+    const r2 = await request(app).post('/v1/citations/ingest').send({
+      ...base,
+      provider: 'provider-b',
+      event_id: 'evt_b_1',
+    });
+    expect(r2.status).toBe(202);
+    expect(r2.body.accepted).toBe(1);
+    expect(r2.body.duplicates).toBe(0);
+
+    const r3 = await request(app).post('/v1/citations/ingest').send({
+      ...base,
+      provider: 'provider-a',
+      event_id: 'evt_a_2',
+    });
+    expect(r3.status).toBe(202);
+    expect(r3.body.accepted).toBe(0);
+    expect(r3.body.duplicates).toBe(1);
+  });
+});

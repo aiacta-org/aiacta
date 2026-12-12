@@ -18,7 +18,7 @@ When an AI provider (Anthropic, OpenAI, Google, etc.) cites your content in a re
 It provides:
 - **Signature verification** — HMAC-SHA256 with constant-time comparison (prevents timing attacks)
 - **Replay attack prevention** — timestamps validated within a ±5-minute window
-- **Idempotency** — duplicate events are safely ignored
+- **Idempotency** — duplicate events per `(provider_id, idempotency_key)` (§3.2) are safely ignored
 - **Express middleware** — drop-in handler for Node.js servers
 - **Retry schedule** — implements the §3.5 six-attempt delivery retry
 
@@ -61,10 +61,10 @@ app.post(
   createExpressMiddleware({
     secret: process.env.WEBHOOK_SECRET,
 
-    // Idempotency store — prevents processing the same event twice.
-    // Replace with your database in production.
+    // Idempotency store — scoped per provider (§3.2) so two providers using
+    // the same idempotency_key do not collide. Replace with your DB in production.
     store: {
-      exists: async (key) => await db.citations.exists({ idempotency_key: key }),
+      exists: async (key) => await db.citations.exists({ scoped_key: key }),
       set:    async (key) => await db.citations.markProcessed(key),
     },
 
