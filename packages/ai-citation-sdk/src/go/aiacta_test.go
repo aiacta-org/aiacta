@@ -85,3 +85,23 @@ func TestRetryDelaysSchedule(t *testing.T) {
 		t.Fatalf("last delay must be 43200s (12h), got %d", aiacta.RetryDelaysSeconds[5])
 	}
 }
+
+func TestVerifyWebhookSignature_RejectsNon64HexDigest(t *testing.T) {
+	ts := fmt.Sprintf("%d", time.Now().Unix())
+	_, err := aiacta.VerifyWebhookSignature([]byte(`{"event_type":"citation.generated"}`), ts, "sha256=shorthex", "test-secret")
+	if err == nil {
+		t.Fatal("expected error for non-64-hex signature digest")
+	}
+}
+
+func TestProcessEvent_RejectsBatchOver100(t *testing.T) {
+	store := &inMemoryStore{keys: make(map[string]bool)}
+	events := make([]aiacta.CitationEvent, aiacta.MaxBatchEvents+1)
+	for i := range events {
+		events[i] = aiacta.CitationEvent{IdempotencyKey: fmt.Sprintf("idem_%d", i), EventID: fmt.Sprintf("evt_%d", i)}
+	}
+	err := aiacta.ProcessEvent(events, store, func(_ aiacta.CitationEvent) error { return nil })
+	if err == nil {
+		t.Fatal("expected error when batch size exceeds 100")
+	}
+}

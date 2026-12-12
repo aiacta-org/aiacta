@@ -5,6 +5,8 @@
  */
 'use strict';
 
+const MAX_BATCH_EVENTS = 100;
+
 /**
  * @param {object}   event        Parsed JSON body (single event or batch)
  * @param {object}   opts
@@ -15,6 +17,9 @@
 async function processEvent(event, { isProcessed, markProcessed, onEvent }) {
   // Flatten batch into individual events
   const events = event.events ? event.events : [event];
+  if (events.length > MAX_BATCH_EVENTS) {
+    throw new RangeError(`Batch size ${events.length} exceeds maximum of ${MAX_BATCH_EVENTS} events (§3.6)`);
+  }
 
   for (const e of events) {
     if (await isProcessed(e.idempotency_key)) {
@@ -25,4 +30,4 @@ async function processEvent(event, { isProcessed, markProcessed, onEvent }) {
   }
 }
 
-module.exports = { processEvent };
+module.exports = { processEvent, MAX_BATCH_EVENTS };
