@@ -120,7 +120,9 @@ def citation_webhook():
 
     try:
         valid = verify_webhook_signature(raw_body, timestamp, sig, secret)
-    except ValueError as e:
+    except (ValueError, TypeError, AttributeError) as e:
+        # Until issue #197 is fixed the verifier may raise on missing or
+        # malformed headers; turn that into a 4xx instead of a 500.
         return {'error': str(e)}, 400
 
     if not valid:
@@ -130,6 +132,11 @@ def citation_webhook():
     print(f"Citation: {event['citation']['url']} via {event['provider']}")
     return {'status': 'accepted'}, 200
 ```
+
+Runnable framework examples with idempotency, legacy-header fallback and
+fast acknowledgement (§3.5) live in
+[`examples/flask`](../../examples/flask/) and
+[`examples/django`](../../examples/django/).
 
 ### Go
 
