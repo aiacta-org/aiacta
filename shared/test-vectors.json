@@ -1,0 +1,32 @@
+{
+  "description": "Shared cross-language test vectors for AIACTA Node.js, Python, and Go SDKs",
+  "webhook_signature": {
+    "secret": "whsec_test_secret_12345",
+    "timestamp": "1700000000",
+    "payload": "{\"event_id\":\"evt_123\",\"provider\":\"anthropic\"}",
+    "valid_signature": "sha256=8f2a9c4b1e0d7f6a3c5b2e8d1a4f7c9e0b3d6a2f5c8e1b4d7a0f3c6e9b2d5a8f",
+    "cases": [
+      {
+        "name": "missing_prefix",
+        "sig_header": "0000000000000000000000000000000000000000000000000000000000000000",
+        "expected_valid": false
+      },
+      {
+        "name": "invalid_hex",
+        "sig_header": "sha256=zzzz",
+        "expected_valid": false
+      },
+      {
+        "name": "empty_secret",
+        "secret": "",
+        "expected_error": true
+      }
+    ]
+  },
+  "content_hash": [
+    {
+      "input": "Hello, AIACTA!",
+      "sha256_hex": "a94a8fe5ccb19ba61c4c0873d391e987982fbbd3"
+    }
+  ]
+}
