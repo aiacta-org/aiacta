@@ -9,6 +9,28 @@ describe('classifyQuery', () => {
     expect(classifyQuery({ citationType: 'recommendation' })).toBe('content_dependent');
   });
 
+  test('other valid citation type → content_dependent', () => {
+    expect(classifyQuery({ citationType: 'direct_quote' })).toBe('content_dependent');
+  });
+
+  test('unknown citation type is treated as unclassified → logical_utility by default', () => {
+    expect(classifyQuery({ citationType: 'unknown' })).toBe('logical_utility');
+    expect(classifyQuery({ citationType: 'UNKNOWN' })).toBe('logical_utility');
+  });
+
+  test('empty or missing citation type is treated as unclassified → logical_utility by default', () => {
+    expect(classifyQuery({ citationType: '' })).toBe('logical_utility');
+    expect(classifyQuery({ citationType: '   ' })).toBe('logical_utility');
+    expect(classifyQuery({})).toBe('logical_utility');
+  });
+
+  test('unknown citation type still falls back to text/category heuristics', () => {
+    expect(classifyQuery({
+      citationType: 'unknown',
+      queryText: 'Summarise this article about climate change',
+    })).toBe('content_dependent');
+  });
+
   test('coding query text → logical_utility', () => {
     expect(classifyQuery({ queryText: 'Write a Python binary search algorithm' })).toBe('logical_utility');
   });
@@ -39,5 +61,10 @@ describe('calculatePcfFee', () => {
   test('content_dependent query → rate fee', () => {
     const event = { query_type: 'content_dependent' };
     expect(calculatePcfFee(event, 0.001)).toBe(0.001);
+  });
+
+  test('event with unknown citation_type defaults to logical_utility → $0 fee', () => {
+    const event = { citation: { citation_type: 'unknown' } };
+    expect(calculatePcfFee(event, 0.001)).toBe(0);
   });
 });
