@@ -222,3 +222,59 @@ describe('Provenance', () => {
     expect(res.body.audit_trail[0].idempotency_key).toBe('audit_lookup_key_001');
   });
 });
+
+describe('Hostname normalization and subdomain attribution (#267)', () => {
+  test('attributes www. and subdomain citations and reports unattributed count', async () => {
+    const pubRes = await request(app)
+      .post('/v1/enrollment/publishers')
+      .set('X-API-Key', process.env.AIACTA_API_KEY || 'test-key')
+      .send({ domain: 'example.com', reward_tier: 'standard' });
+    expect(pubRes.status).toBe(201);
+    const publisherId = pubRes.body.publisher_id;
+
+    const ingRes = await request(app).post('/v1/citations/ingest').send({
+      events: [
+        {
+          schema_version: '1.0',
+          provider: 'test-provider',
+          event_type: 'citation.generated',
+          event_id: 'evt_www_1',
+          idempotency_key: 'idem_www_1',
+          timestamp: '2026-03-28T13:00:00Z',
+          citation: { url: 'https://www.example.com/post-1', citation_type: 'factual_source' },
+        },
+        {
+          schema_version: '1.0',
+          provider: 'test-provider',
+          event_type: 'citation.generated',
+          event_id: 'evt_sub_1',
+          idempotency_key: 'idem_sub_1',
+          timestamp: '2026-03-28T13:01:00Z',
+          citation: { url: 'https://blog.example.com/post-2', citation_type: 'factual_source' },
+        },
+        {
+          schema_version: '1.0',
+          provider: 'test-provider',
+          event_type: 'citation.generated',
+          event_id: 'evt_unattr_1',
+          idempotency_key: 'idem_unattr_1',
+          timestamp: '2026-03-28T13:02:00Z',
+          citation: { url: 'https://unregistered-domain.org/post-3', citation_type: 'factual_source' },
+        },
+      ],
+    });
+
+    expect(ingRes.status).toBe(202);
+    expect(ingRes.body.accepted).toBe(3);
+    expect(ingRes.body.unattributed).toBe(1);
+
+    const db = require('../src/db/database').getDb();
+    const rowWww = db.prepare('SELECT publisher_id FROM citation_events WHERE idempotency_key = ?').get('idem_www_1');
+    const rowSub = db.prepare('SELECT publisher_id FROM citation_events WHERE idempotency_key = ?').get('idem_sub_1');
+    const rowUnattr = db.prepare('SELECT publisher_id FROM citation_events WHERE idempotency_key = ?').get('idem_unattr_1');
+
+    expect(rowWww.publisher_id).toBe(publisherId);
+    expect(rowSub.publisher_id).toBe(publisherId);
+    expect(rowUnattr.publisher_id).toBeNull();
+  });
+});
